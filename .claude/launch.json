@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "blue-studio", "runtimeExecutable": "node", "runtimeArgs": ["--env-file-if-exists=.env.local", "scripts/studio.mjs"], "port": 3107}
+  ]
+}

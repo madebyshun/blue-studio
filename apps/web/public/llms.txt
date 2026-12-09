@@ -1,0 +1,31 @@
+# Blue Studio (tryblue.studio)
+
+> The Private Blue Room for Design, Art & Video — Powered by Venice.
+> Zero AI slop. Upfront cost quotes. Private by default.
+
+## Core Surfaces
+- `/` — Product overview & interactive showcase
+- `/studio` — Gallery-first creative workspace (Format × 16 Taste Presets, 1–4 variants, 1-click Use as reference, 3-step Video Director)
+- `/tools` — Blue Creative Kit: 100% client-side browser utilities (0 login, 0 uploads, 0 ads)
+- `/guide` — Practical studio guide
+- `/privacy` — Factual local storage and Venice processing documentation
+- `/SKILL.md` — Agent Design Skill for Claude, Cursor, Codex, and Antigravity
+
+## Agent-Native APIs
+- `GET /api/v1/taste` — Returns all 5 Studio Formats and 16 Taste Presets with hex palettes and art-direction directives
+- `GET /api/v1/status` — Returns live Launch Gate readiness (Auth, Object Storage, Hybrid Web2/Base x402 Billing, Venice, MCP)
+- `POST /api/v1/mcp` — JSON-RPC 2.0 MCP endpoint (`tools/list`, `tools/call`) for `list_taste_presets`, `compose_taste_prompt`, and `get_studio_capabilities`
+
+## 5 Creative Formats
+- `web` (Web & Landing · 16:9)
+- `marketing` (Marketing & Social · 1:1)
+- `app` (App & UI · 16:9)
+- `art` (Art & Poster · 1:1)
+- `film` (Short Film · 9:16)
+
+## 16 Curated Taste Presets
+cobalt-room, swiss, editorial, brutalist, luxury, minimal, retro-tech, risograph, cinematic, architectural, kinetic, monochrome, botanical, bauhaus, noir-glass, base-signal
+
+## AI & Privacy Policy
+- All generative AI is routed exclusively through Venice (`https://docs.venice.ai/overview/privacy`).
+- Upfront conservative budget reservation before paid generation; no blind retries on uncertain provider outcomes.

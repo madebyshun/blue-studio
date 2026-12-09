@@ -1,0 +1,1 @@
+import {redirect} from 'next/navigation';import Landing from '../components/Landing';export default async function Page({searchParams}:{searchParams:Promise<{project?:string}>}){const {project}=await searchParams;if(project&&/^[a-f0-9]{32}$/.test(project))redirect('/studio?project='+project);return <Landing/>}

@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fc from 'fast-check';
+import {LatestIntent,ActionLatch,canUseReference} from '../packages/interaction/guards';
+test('latest project/quote intent rejects every older response, including same resource revisits',()=>{
+ fc.assert(fc.property(fc.array(fc.string(),{minLength:2,maxLength:60}),contexts=>{const gate=new LatestIntent();const tickets=contexts.map(c=>gate.begin(c));for(const ticket of tickets.slice(0,-1))assert.equal(gate.current(ticket),false);assert.equal(gate.current(tickets.at(-1)!),true);gate.invalidate();assert.equal(gate.current(tickets.at(-1)!),false);}),{seed:20261207,numRuns:400});
+});
+test('double activation has one owner; an old release cannot unlock the next action',()=>{const latch=new ActionLatch();const end=latch.acquire()!;assert.ok(end);assert.equal(latch.acquire(),null);end();const next=latch.acquire();assert.ok(next);end();assert.equal(latch.acquire(),null);next!();assert.ok(latch.acquire());});
+test('failed action can release its latch without retrying the action',async()=>{const latch=new ActionLatch();let calls=0;const end=latch.acquire()!;try{calls++;throw new Error('network failure');}catch{}finally{end();}assert.equal(calls,1);assert.ok(latch.acquire());});
+test('references accept actual raster images, never video or hand-designed SVG samples',()=>{assert.equal(canUseReference({kind:'image',mime:'image/png'}),true);assert.equal(canUseReference({kind:'image',mime:'image/webp'}),true);assert.equal(canUseReference({kind:'image',mime:'image/svg+xml'}),false);assert.equal(canUseReference({kind:'video',mime:'video/mp4'}),false);});

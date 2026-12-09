@@ -1,0 +1,39 @@
+{
+  "name": "blue-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev apps/web --hostname 127.0.0.1 --port 3107",
+    "build": "next build apps/web",
+    "start": "next start apps/web --hostname 127.0.0.1 --port 3107",
+    "worker": "tsx --env-file-if-exists=.env.local apps/worker/index.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "venice:check": "tsx scripts/venice-check.ts",
+    "benchmark": "tsx scripts/benchmark.ts",
+    "workflow:check": "tsx scripts/workflow-check.ts",
+    "studio": "node scripts/studio.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/manrope": "^5.3.0",
+    "jszip": "^3.10.1",
+    "next": "16.5.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "react-markdown": "^10.1.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "fast-check": "^4.11.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "type": "module"
+}

@@ -1,0 +1,19 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+output/
+
+.bluebloom/
+*.tsbuildinfo
+.next-verify/
+apps/web/.next/
+.claude/settings.local.json
+
+# Internal, not published
+drafts/
+docs/05-growth.md
+docs/06-business-and-brand.md
+backlog.csv

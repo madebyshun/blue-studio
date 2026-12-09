@@ -1,0 +1,154 @@
+/* ==========================================================================
+   Blue Sky — the single Blue Studio visual system (loaded last).
+   Cobalt sky · halftone clouds · paper cream · coral accent · riso grain · asterisk.
+   ========================================================================== */
+:root{
+  --sky-cobalt:#0d47ff;
+  --sky-cobalt-ink:#0a35c4;
+  --sky-blue:#3f7bf6;
+  --sky-mist:#9cc0fa;
+  --sky-tint:#eaf1ff;
+  --sky-paper:#fbf6ec;
+  --sky-paper-2:#f4ecdc;
+  --sky-coral:#ff6a3d;
+  --sky-sage:#9db36b;
+  --sky-ink:#0e1a3a;
+  --sky-ink-2:#3a4766;
+  --sky-muted:#6b7590;
+  --sky-line:#e6dfcf;
+  --sky-night:#070d1f;
+  --sky-night-2:#0c1630;
+  --sky-night-line:#1b2747;
+  --sky-display:'Instrument Serif',Georgia,serif;
+  --sky-mono:'JetBrains Mono',ui-monospace,monospace;
+  --sky-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.sky-asterisk{display:inline-block;flex-shrink:0;vertical-align:middle}
+.sky-grain{position:absolute;inset:0;background-image:var(--sky-grain);mix-blend-mode:multiply;opacity:.22;pointer-events:none}
+
+/* ---------- Landing: paper body, cobalt ink, coral punctuation ---------- */
+.bs-landing{
+  --cobalt:var(--sky-cobalt);--cobalt-dark:var(--sky-cobalt-ink);--cobalt-tint:var(--sky-tint);--cobalt-border:#cfdcff;
+  --ink:var(--sky-ink);--ink-2:var(--sky-ink-2);--muted:var(--sky-muted);--line:var(--sky-line);
+  --surface:var(--sky-paper);--bg-soft:var(--sky-paper-2);
+  background:var(--sky-paper);position:relative;
+}
+.bs-landing::before{content:'';position:fixed;inset:0;background-image:var(--sky-grain);opacity:.09;mix-blend-mode:multiply;pointer-events:none;z-index:60}
+/* Nested under .bs-landing so it outranks landing.css regardless of load order. */
+.bs-landing{
+.bs-nav-wrap{background:rgba(251,246,236,.82);border-bottom-color:var(--sky-line)}
+& h1,& h2,& h3{font-family:var(--sky-display);color:var(--sky-ink)}
+.bs-kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--sky-mono);font-weight:600;letter-spacing:1.6px;color:var(--sky-cobalt)}
+.bs-kicker::before{content:'';width:12px;height:12px;flex-shrink:0;background:var(--sky-coral);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.bs-section-alt{background:var(--sky-paper-2)}
+
+/* ---------- Hero: halftone sky ---------- */
+.bs-hero{padding:104px 24px 120px;border-bottom:0;isolation:isolate;background:var(--sky-cobalt)}
+.sky-halftone{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.sky-halftone svg{width:100%;height:100%;display:block}
+.sky-halftone .sky-grain{opacity:.28}
+.bs-hero h1{color:#fff;text-shadow:0 2px 24px rgba(6,30,120,.25)}
+.bs-hero h1 span{color:var(--sky-paper)}
+.sky-h1-ast{margin:-8px 0 0 6px;animation:sky-spin 14s linear infinite}
+.bs-hero .bs-hero-sub{color:rgba(255,255,255,.9)}
+.bs-hero .bs-badge{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(8px)}
+.bs-hero .bs-badge i{background:var(--sky-coral)}
+.bs-hero .bs-badge-link{background:rgba(255,255,255,.92);color:var(--sky-ink);border-color:transparent}
+.bs-hero .bs-prompt-console{background:rgba(251,246,236,.97);border:1px solid rgba(255,255,255,.7);box-shadow:0 30px 80px -28px rgba(8,30,120,.55),0 0 0 6px rgba(255,255,255,.14)}
+.bs-hero .bs-hero-meta{color:var(--sky-ink-2)}
+.bs-hero .bs-reel-btn{color:var(--sky-cobalt)}
+.sky-frame{position:absolute;inset:22px 28px auto;display:flex;justify-content:space-between;font:500 10px/1 var(--sky-mono);letter-spacing:2px;color:rgba(255,255,255,.78);pointer-events:none}
+.sky-ast{position:absolute;pointer-events:none}
+.sky-ast-a{top:22%;left:9%;animation:sky-float 7s ease-in-out infinite}
+.sky-ast-b{top:58%;left:15%;opacity:.8;animation:sky-float 9s ease-in-out infinite reverse}
+.sky-ast-c{top:30%;right:11%;animation:sky-spin 18s linear infinite}
+
+
+
+/* ---------- Cards & proof on paper ---------- */
+.bs-pillars article,.bs-bento-card:not(.bs-bento-cobalt),.bs-taste-card{background:#fffdf8;border-color:var(--sky-line)}
+.bs-pillars article{position:relative;transition:transform .2s ease,box-shadow .2s ease}
+.bs-pillars article:hover{transform:translateY(-3px);box-shadow:0 18px 40px -24px rgba(13,71,255,.45)}
+.bs-pillars article:nth-child(2) svg{color:var(--sky-coral)}
+.bs-proof{border-color:var(--sky-line);background:var(--sky-line)}
+.bs-proof div{background:#fffdf8}
+.bs-proof strong{font-family:var(--sky-display)}
+.bs-proof div:nth-child(2) strong{color:var(--sky-coral)}
+.bs-bento-cobalt{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky-cobalt),var(--sky-blue))}
+.bs-bento-cobalt::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.55) 1.6px,transparent 2px) 0 0/12px 12px;
+  -webkit-mask:radial-gradient(60% 40% at 80% 90%,#000,transparent);mask:radial-gradient(60% 40% at 80% 90%,#000,transparent);pointer-events:none}
+
+/* ---------- Footer: print landscape ---------- */
+.sky-footer{position:relative;isolation:isolate;overflow:hidden;background:#6a9ee6;border-top:0;padding-bottom:260px}
+.sky-footer::before{content:'';position:absolute;inset:0;background-image:var(--sky-grain);opacity:.16;mix-blend-mode:multiply;z-index:-1}
+.print-landscape{position:absolute;left:0;right:0;bottom:0;width:100%;height:420px;z-index:-1}
+.sky-footer .bs-footer-brand p,.sky-footer .bs-footer-cols>div,.sky-footer .bs-footer-cols a{color:#13244d}
+.sky-footer .bs-footer-cols strong{color:#fbf6ec}
+.sky-footer .bs-logo span{color:#0e1a3a}
+.sky-footer .bs-footer-bar{position:absolute;left:0;right:0;bottom:0;max-width:none;border:0;padding:0 32px 22px;color:#2b3a1a;font-weight:500}
+.sky-footer .bs-footer-bar>*{max-width:1200px}
+
+}
+@keyframes sky-float{50%{transform:translateY(-10px) rotate(30deg)}}
+@keyframes sky-spin{to{transform:rotate(360deg)}}
+
+/* ---------- Supporting pages share the paper + cobalt language ---------- */
+.bloom-landing.info-page,.kit-page{background:var(--sky-paper);color:var(--sky-ink);position:relative}
+.bloom-landing.info-page::before,.kit-page::before{content:'';position:fixed;inset:0;background-image:var(--sky-grain);opacity:.08;mix-blend-mode:multiply;pointer-events:none;z-index:60}
+.bloom-landing.info-page h1,.bloom-landing.info-page h2,.kit-page h1,.kit-page h2{font-family:var(--sky-display);color:var(--sky-ink)}
+.bloom-landing.info-page .lp-header,.bloom-landing.info-page .lp-footer{border-color:var(--sky-line)}
+.bloom-landing.info-page .lp-brand,.bloom-landing.info-page .lp-brand>span>span{color:var(--sky-cobalt)}
+.bloom-landing.info-page .lp-button{background:var(--sky-cobalt)}
+.bloom-landing.info-page section{border-color:var(--sky-line)}
+.kit-page .kit-header{border-color:var(--sky-line)}
+
+@media(max-width:700px){
+  .bs-landing .bs-hero{padding:72px 18px 84px}
+  .sky-frame span:nth-child(n+2):not(:last-child){display:none}
+  .sky-ast-b,.sky-ast-c{display:none}
+  .bs-landing .sky-footer{padding-bottom:180px}
+  .print-landscape{height:300px}
+}
+@media(prefers-reduced-motion:reduce){.sky-h1-ast,.sky-ast{animation:none!important}}
+
+/* ==========================================================================
+   Studio: night-sky workspace (same brand, dark so media reads true).
+   Retints the Blue Agent cyan heritage to Blue Studio cobalt/sky + coral.
+   ========================================================================== */
+.studio-heritage{--ink:#e7ecf7;--muted:#8d9bbb;--blue:#6fa0ff;--line:var(--sky-night-line);--surface:var(--sky-night-2);--canvas:var(--sky-night);--sidebar:#060b1a}
+.studio-heritage .main{background:
+  radial-gradient(1200px 420px at 70% -120px,rgba(13,71,255,.22),transparent 70%),
+  var(--sky-night)}
+.studio-heritage .new-project.side,.studio-heritage .primary,.studio-heritage .send-button{background:var(--sky-cobalt);color:#fff}
+.studio-heritage .new-project.side:hover,.studio-heritage .primary:hover{background:#2a5dff}
+.studio-heritage .brand-studio,.studio-heritage .wordmark>svg{color:#6fa0ff}
+.studio-heritage .chat-actions button{background:rgba(13,71,255,.12);border-color:rgba(111,160,255,.35);color:#dbe6ff}
+.studio-heritage .chat-actions button:hover:not(:disabled){background:rgba(13,71,255,.28);border-color:#6fa0ff}
+.studio-heritage .chat-actions small{color:var(--muted)}
+.studio-heritage .job-error{border-color:rgba(255,106,61,.4)}
+
+/* Hand-drawn display type across every surface. */
+.bloom-landing.info-page h1,.kit-page h1,.kit-page h2,.kit-page h3,
+.studio-heritage h1,.studio-heritage h2,.studio-heritage h3,.studio-heritage .wordmark,.studio-heritage .project-title{font-family:var(--sky-display);font-weight:400;letter-spacing:-.2px}
+.bs-landing h1,.bs-landing h2,.bs-landing h3{font-weight:400;letter-spacing:-.5px}
+.bs-landing h1{font-size:clamp(52px,7.4vw,96px);line-height:.98}
+.bs-landing h1 span,.studio-heritage h1 em{font-style:italic}
+.bs-landing .bs-logo,.kit-brand,.info-page .lp-brand{font-weight:400;font-size:26px;letter-spacing:-.3px}
+.bs-landing .bs-logo,.kit-brand,.info-page .lp-brand{font-family:var(--sky-display)}
+
+/* Text glyphs replace the icon set. */
+.glyph{display:inline-block;font-style:normal;font-weight:600;line-height:1;flex-shrink:0}
+.glyph.spin{animation:sky-pulse 1s ease-in-out infinite}
+@keyframes sky-pulse{50%{opacity:.35}}
+.shot-empty{display:grid;place-items:center;height:100%;font:italic 400 15px var(--sky-display);color:var(--muted,#8d9bbb)}
+.studio-heritage .top-text{font:600 13px 'DM Sans',sans-serif;color:var(--ink);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;white-space:nowrap}
+.studio-heritage .top-text:hover{border-color:var(--blue);color:#fff}
+.studio-heritage .composer-actions button{width:auto;padding:0 10px;font-size:12px}
+/* Editorial serif titles: outrank landing.css regardless of stylesheet order. */
+.bs-landing .bs-hero h1,.bs-landing .bs-section h2,.bs-landing .bs-section h3,.bs-landing .bs-bento-card h3{font-family:var(--sky-display);font-weight:400}
+.bs-landing .bs-hero h1{font-size:clamp(56px,7.6vw,104px);line-height:.96;letter-spacing:-1px}
+.bs-landing .bs-section h2{font-size:clamp(36px,4.4vw,56px);line-height:1.02;letter-spacing:-.6px}
+.bs-landing .bs-logo,.bs-landing .sky-footer .bs-logo{font:400 26px/1 var(--sky-display);letter-spacing:-.2px}
+.studio-heritage .wordmark{font-size:22px;letter-spacing:0}
