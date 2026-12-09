@@ -94,7 +94,7 @@ export function buildX402PaymentRequired(opts:{
 }
 
 /**
- * Computes transparent contribution margin matching docs/06-business-and-brand.md.
+ * Computes transparent contribution margin.
  */
 export function estimateUnitEconomics(input:{
   netRevenueUsd:number;

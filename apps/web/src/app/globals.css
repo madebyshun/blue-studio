@@ -35,7 +35,7 @@
 @media(max-width:700px){.hero{min-height:0;gap:0}.hero h1{font-size:35px}.hero p{font-size:16px}}
 
 
-/* Blue Studio — Cobalt Clean (make.design polish + tryjuice.ai dock + AntSeed 3-step video) */
+/* Blue Studio — workspace base styles */
 :root{--blue:#0047ff;--blue-hover:#0038cc;--blue-soft:#eef3ff;--blue-line:#d6e2ff;--ink:#0f172a;--muted:#52637d;--canvas:#f7f9fc;--sidebar:#f4f6fb}
 .wordmark{color:#0047ff}
 .primary,.new-project.side{background:var(--blue);border-color:#003ee0}.primary:hover,.new-project.side:hover{background:var(--blue-hover)}
@@ -220,7 +220,7 @@ body{background:var(--canvas);color:var(--ink)}
 .modal h2{color:#09090b}
 .modal>p{color:#52525b}
 
-/* Studio Prompt-First Overview Hero (make.design style) */
+/* Studio prompt-first overview hero */
 .studio-command-hero{margin-bottom:28px}
 .studio-command-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .studio-command-head h1{font:700 clamp(26px,3vw,36px)/1.12 'Manrope',sans-serif;letter-spacing:-0.035em;color:#09090b;margin-top:8px}

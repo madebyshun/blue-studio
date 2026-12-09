@@ -93,7 +93,7 @@ export default function Landing(){
       </header>
 
       <main id="main-content">
-        {/* Prompt-First Hero — make.design clarity + Blue Studio architectural cobalt room */}
+        {/* Prompt-first hero */}
         <section className="bs-hero">
           <HalftoneSky/>
           <div className="sky-frame" aria-hidden="true"><span>IMAGE</span><span>VIDEO</span><span>CHAT</span><span>2026 ·· LOCAL ALPHA</span></div>
@@ -109,7 +109,7 @@ export default function Landing(){
               Images, short videos and a creative-director chat in one private room. Chat proposes the next step; you see the cost and approve. Zero public feed.
             </p>
 
-            {/* Interactive Prompt Console (make.design signature) */}
+            {/* Interactive prompt console */}
             <div className="bs-prompt-console">
               <div className="bs-console-bar">
                 <div className="bs-format-tabs" role="tablist" aria-label="Select creative format">

@@ -2,11 +2,7 @@
 
 **Image, video and chat in one private creative room, powered by Venice.**
 
-Started 2026-12-04 · Stage: local alpha · Founder: Shun
-
 Blue Studio helps founders and creators turn a single brief into an on-brand launch pack: images, short videos and post-ready copy. A creative-director chat steers each project, and the canvas, asset library and storyboard are where results are edited. It evolved from BlueAgent and was rebuilt so that **every AI call is routed through the Venice API**, with no other inference provider and no silent fallback.
-
-> Not affiliated with or endorsed by Venice or Base. A token ticker ($BBB) has been proposed; no token has been launched.
 
 ## What works today
 
@@ -64,18 +60,3 @@ Projects and media are stored locally on your machine; Blue Studio storage is de
 ## Not production yet
 
 This is a local alpha. Before any public launch it still needs real authentication, private object storage with expiring signed URLs, a distributed worker lease, rate limits and quotas, a reconciliation UI, crash and failure testing, a backup and deletion lifecycle, and invoice reconciliation. Nothing has been deployed.
-
-## Docs
-
-Design and planning docs are written in Vietnamese:
-
-1. [Product brief](docs/01-product-brief.md)
-2. [Experience](docs/02-experience.md)
-3. [Architecture](docs/03-architecture.md): Venice-only AI, jobs, storage, credits
-4. [Roadmap](docs/04-roadmap.md)
-5. [Alpha status and release gates](docs/08-alpha-status.md)
-6. [Invariants and evidence](docs/09-invariants-and-evidence.md)
-7. [Interface release QA](docs/10-interface-release.md)
-8. [Research sources](research/sources.md)
-
-Older dated docs use the previous name, BlueBloom.
