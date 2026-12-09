@@ -1,7 +1,7 @@
 'use client';
 import Markdown from 'react-markdown';
 import {LatestIntent,ActionLatch,canUseReference} from '../../../../packages/interaction/guards';
-import Bloom from './Bloom';
+import Bloom, {Wordmark} from './Bloom';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {Project,Asset,Job,Kind,Brief,Shot} from '../../../../packages/domain/types';
 import {STUDIO_FORMATS,TASTE_PRESETS,findTastePreset,findStudioFormat,type StudioFormatId} from '../../../../packages/domain/taste';
@@ -323,7 +323,7 @@ export default function Studio(){
   return (
     <div className="app-shell studio-heritage">
       <aside className="sidebar">
-        <button className="wordmark" aria-label="Blue Studio home" onClick={()=>selectProject(null)}><Bloom size={28}/><span>BLUE<span className="brand-studio">STUDIO</span><small>CREATIVE WORKSPACE</small></span></button>
+        <button className="wordmark" aria-label="Blue Studio home" onClick={()=>selectProject(null)}><Bloom size={28}/><span><Wordmark/><small>CREATIVE WORKSPACE</small></span></button>
         <button className="workspace-switch" title="Workspace settings" onClick={()=>setModal('settings')}>
           <span className="workspace-avatar">S</span>
           <span>Creative room<small>Venice · local workspace</small></span>

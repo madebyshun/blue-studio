@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import Bloom from './Bloom';
+import Bloom, {Wordmark} from './Bloom';
 import {STUDIO_FORMATS,TASTE_PRESETS,composeTasteDirective,type StudioFormatId} from '../../../../packages/domain/taste';
 import './tools.css';
 import '../app/sky.css';
@@ -217,7 +217,7 @@ export default function CreativeKit(){
   return (
     <div className="kit-page">
       <header className="kit-header">
-        <Link href="/" className="kit-brand"><Bloom size={26}/><span>blue studio<span>.</span></span><small>CREATIVE KIT</small></Link>
+        <Link href="/" className="kit-brand"><Bloom size={26}/><Wordmark/><small>CREATIVE KIT</small></Link>
         <div className="kit-header-right">
           <span className="kit-trust">100% Client-Side · 0 Uploads · 0 Login</span>
           <Link href="/studio" className="kit-cta">Open Blue Studio<span className="glyph" aria-hidden="true">→</span></Link>

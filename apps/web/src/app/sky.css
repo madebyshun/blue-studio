@@ -152,3 +152,15 @@
 .bs-landing .bs-section h2{font-size:clamp(36px,4.4vw,56px);line-height:1.02;letter-spacing:-.6px}
 .bs-landing .bs-logo,.bs-landing .sky-footer .bs-logo{font:400 26px/1 var(--sky-display);letter-spacing:-.2px}
 .studio-heritage .wordmark{font-size:22px;letter-spacing:0}
+
+/* Logo: serif wordmark with italic "studio" and coral asterisk. */
+.blue-wordmark{font-family:var(--sky-display);font-weight:400;font-size:inherit;letter-spacing:-.2px;color:inherit;white-space:nowrap;text-transform:none}
+.blue-wordmark i{font-style:italic;color:var(--sky-cobalt)}
+.blue-wordmark b{font-family:var(--sky-display);font-weight:400;color:var(--sky-coral);margin-left:1px;position:relative;top:-.12em}
+.bs-landing .bs-logo,.kit-brand,.info-page .lp-brand{gap:10px;color:var(--sky-ink)}
+.bs-landing .bs-logo .blue-wordmark,.kit-brand .blue-wordmark,.info-page .lp-brand .blue-wordmark{font-size:26px;color:var(--sky-ink)}
+.sky-footer .blue-wordmark{color:#0e1a3a}
+.studio-heritage .wordmark .blue-wordmark{display:block;font-size:23px;color:#fff}
+.studio-heritage .wordmark .blue-wordmark i{color:#8fb4ff}
+.studio-heritage .wordmark small{font-family:var(--sky-mono)}
+.sky-footer .blue-wordmark i{color:#0e1a3a}

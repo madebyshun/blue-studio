@@ -2,7 +2,7 @@
 import { Asterisk, HalftoneSky, PrintLandscape } from './Sky';
 import {useRef,useState} from 'react';
 import Link from 'next/link';
-import Bloom from './Bloom';
+import Bloom, {Wordmark} from './Bloom';
 import {STUDIO_FORMATS,TASTE_PRESETS,type StudioFormatId} from '../../../../packages/domain/taste';
 import './landing.css';
 import '../app/sky.css';
@@ -71,7 +71,7 @@ export default function Landing(){
         <div className="bs-nav-inner">
           <Link href="/" className="bs-logo" aria-label="Blue Studio home">
             <Bloom size={24}/>
-            <span>blue studio<em>.</em></span>
+            <Wordmark/>
           </Link>
 
           <nav className={menu?'bs-links is-open':'bs-links'} aria-label="Primary navigation">
@@ -343,7 +343,7 @@ export default function Landing(){
         <PrintLandscape/>
         <div className="bs-footer-inner">
           <div className="bs-footer-brand">
-            <Link href="/" className="bs-logo"><Bloom size={22}/><span>blue studio<em>.</em></span></Link>
+            <Link href="/" className="bs-logo"><Bloom size={22}/><Wordmark/></Link>
             <p>Your private blue room for design, art, and motion · tryblue.studio</p>
           </div>
           <div className="bs-footer-cols">

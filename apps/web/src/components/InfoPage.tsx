@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Bloom from './Bloom';
+import Bloom, {Wordmark} from './Bloom';
 import './landing.css';
 import '../app/sky.css';
 
@@ -7,7 +7,7 @@ export default function InfoPage({eyebrow,title,intro,children}:{eyebrow:string;
   return (
     <div className="bloom-landing info-page">
       <header className="lp-header">
-        <Link className="lp-brand" href="/"><Bloom size={28}/><span>blue studio<span>.</span></span></Link>
+        <Link className="lp-brand" href="/"><Bloom size={28}/><Wordmark/></Link>
         <Link href="/studio" className="lp-button lp-button-small">Open studio</Link>
       </header>
       <main className="info-main">
@@ -22,7 +22,7 @@ export default function InfoPage({eyebrow,title,intro,children}:{eyebrow:string;
       </main>
       <footer className="lp-footer">
         <div>
-          <Link className="lp-brand" href="/"><Bloom size={24}/><span>blue studio<span>.</span></span></Link>
+          <Link className="lp-brand" href="/"><Bloom size={24}/><Wordmark/></Link>
           <p>Your private blue room for design, art, and motion · tryblue.studio</p>
         </div>
         <div className="lp-footer-links">
