@@ -1,41 +1,45 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import InfoPage from '../../components/InfoPage';
 
 export const metadata:Metadata={
-  title:'Privacy & your data — Blue Studio',
-  description:'How the Blue Studio local preview stores projects and routes creative generation through Venice.'
+  title:'Privacy — Blew',
+  description:'What Blew stores, what goes to Venice, and how to delete it.'
 };
 
 export default function Privacy(){
-  return (
-    <InfoPage
-      eyebrow="PRIVACY & YOUR DATA"
-      title="A quiet room where you know where your work goes."
-      intro="This page describes the current Blue Studio local preview accurately — separate from any future hosted cloud release."
-    >
-      <section>
-        <h2>Your local workspace.</h2>
-        <p>Your project brief, conversations, directions, storyboard, and media are stored locally on the computer running Blue Studio. A browser cookie identifies your local workspace; it is not a cloud account, and clearing that cookie can disconnect your browser from local projects.</p>
-        <p>Blue Studio does not automatically publish your work or add it to a public gallery. Showcase artwork on the landing page is curated example media, never a user feed.</p>
-      </section>
-      <section>
-        <h2>AI processing through Venice.</h2>
-        <p>When you approve an AI task, Blue Studio sends the relevant prompt, project context, and any selected reference image to Venice. Your selected model and its reported privacy tier are visible before you approve. Image and video generation are not claimed to be end-to-end encrypted.</p>
-        <p>Venice’s request handling is documented in the <a href="https://docs.venice.ai/overview/privacy" target="_blank" rel="noreferrer">Venice privacy documentation</a>, which is separate from how Blue Studio stores files locally.</p>
-      </section>
-      <section>
-        <h2>Keys and generation caps.</h2>
-        <p>Your Venice API key stays server-side in <code>.env.local</code> and is never sent to the browser. Blue Studio maintains a local budget ledger to enforce generation caps; displayed reservations are conservative caps, not final provider invoices.</p>
-      </section>
-      <section>
-        <h2>Deleting a project.</h2>
-        <p>Use Delete project in the Brief tab to remove active local records and media. Active or uncertain jobs must be resolved first. The budget ledger retains job identifiers and protected reserves so deletion cannot reset test spend limits.</p>
-      </section>
-      <section>
-        <h2>Before public launch.</h2>
-        <p>A hosted release at <code>tryblue.studio</code> will require production authentication, private cloud object storage with expiring signed URLs, distributed worker queues, billing, and reviewed legal terms.</p>
-        <p className="info-note">Last updated December 6, 2026. Factual description of the local preview’s data handling.</p>
-      </section>
-    </InfoPage>
-  );
+  return <InfoPage title="Privacy" intro="What we store, what leaves Blew, and how to delete it. This describes the local alpha as it runs today.">
+    <section>
+      <h2>Your account</h2>
+      <p>We store your email, the apps you connected, your credit use, and the posts, photos, images and videos you make. Sign-in codes, tokens and keys are stored only as hashes.</p>
+      <p>Your files are never published or shown to anyone else. File links we give your assistant stop working after 15 minutes. If you ask for a longer one, it lasts at most 24 hours, and deleting the file ends it at once. Your assistant’s own data policy covers the chat.</p>
+    </section>
+    <section>
+      <h2>What goes to Venice</h2>
+      <p>When you approve an image, edit or video, your prompt and the picture you chose are sent to Venice. The price shows the model and its reported privacy level before you approve. Images and video are not end-to-end encrypted.</p>
+      <p>When you press “Write it with Venice” or “Draft my brand with Venice”, or your assistant calls draft_post, draft_brand or find_references with a brief, the sentence you typed and your brand name are sent to a Venice text model. Blew keeps a count of the tokens used, not the sentence.</p>
+      <p>Removing a background or enlarging a picture sends that picture to Venice in the same way.</p>
+      <h2>When you buy credits</h2>
+      <p>Card payments happen on Stripe’s own page. Blew never sees your card number; it receives a signed note from Stripe that says which pack was paid, and keeps the amount, the date and Stripe’s reference.</p>
+      <p>A payment in USDC is a public transaction on Base. Anyone can see the sending address, the amount and the time. Blew keeps the transaction hash and the amount, and does not ask for or store your wallet’s keys.</p>
+      <p>Posts you write yourself are drawn by Blew and don’t go to Venice. Read <a href="https://docs.venice.ai/overview/privacy" target="_blank" rel="noreferrer">how Venice handles requests</a>.</p>
+    </section>
+    <section>
+      <h2>Real posts on the home page</h2>
+      <p>The pictures belong to the people who posted them. Your browser loads them straight from X, so X can see your IP address. A clip plays in X’s own player, and only after you press play. We ask X not to use the visit for personalization. We keep links and our own notes, not copies.</p>
+    </section>
+    <section>
+      <h2>What you make in your browser</h2>
+      <p>The name and color you type stay in your browser. Posts, logos, profile pictures and covers are drawn there, and nothing is uploaded.</p>
+    </section>
+    <section>
+      <h2>Deleting your data</h2>
+      <p>Delete single files or the whole account on your <Link href="/account">account page</Link>. After that we keep a hash of your email, so a trial can’t be claimed twice, and a record of used credits without your name. Venice may keep generated media under its own policy.</p>
+    </section>
+    <section>
+      <h2>The local workspace</h2>
+      <p>Projects made in the Studio workspace stay on the computer that runs it. A browser cookie identifies them, so clearing cookies can disconnect you from a project. Delete project removes its records and media.</p>
+    </section>
+    <section><p>Last updated December 14, 2026.</p></section>
+  </InfoPage>;
 }

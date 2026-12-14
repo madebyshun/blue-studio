@@ -1,0 +1,128 @@
+.agentRoom{background:#f9fafc;color:#102040;min-height:100svh;padding:0 6vw 30px;overflow:auto}
+.agentRoom nav,.agentRoom footer{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d8dfec;padding:24px 0;gap:15px;flex-wrap:wrap}
+.agentRoom nav b{font-size:22px;letter-spacing:-1px}
+.agentRoom :is(small,nav span,footer,label,article a){font:500 12px 'JetBrains Mono',monospace;color:#0047ff}
+.agentRoom section{display:grid;grid-template-columns:2fr 3fr;gap:7vw;margin:54px auto;max-width:1380px}
+.agentRoom h1{font:500 clamp(52px,5.5vw,96px)/.96 'Instrument Serif',serif;letter-spacing:-.04em;margin:22px 0}
+.agentRoom em,.agentRoom nav a{color:#0047ff}
+.agentRoom p{line-height:1.5;color:#546481;max-width:48ch}
+.agentRoom label{display:block;text-transform:uppercase;margin-top:14px}
+.agentRoom :is(input,select,button){display:block;background:white;border:1px solid #ccd6e8;border-radius:8px;width:100%;padding:11px;margin-top:6px;color:#102040;font:500 16px 'DM Sans'}
+.agentRoom button{margin-top:22px;background:#0047ff;color:white;padding:15px}
+.agentRoom article{margin:20px 0;display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:center}
+.agentRoom article a:last-child{grid-area:1/2/3/3}
+.agentRoom img{display:block;width:100%;margin-bottom:8px;box-shadow:0 12px 28px #172d5814}
+.agentRoom aside{padding:3vw;background:#edf1fa;border-radius:16px;align-self:start}
+.agentRoom footer{border-top:1px solid #d8dfec;border-bottom:none}
+@media(max-width:820px){.agentRoom section{grid-template-columns:1fr;margin:32px auto}.agentRoom nav span{display:none}.agentRoom article a{font-size:10px}}
+.agentRoom .editions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.agentRoom .editions button{margin:0;background:transparent;color:#182540;border:1px solid #bec9da;font:500 12px 'JetBrains Mono';text-align:left}
+.agentRoom .editions button[aria-pressed=true]{background:#102040;color:white}
+.agentRoom article a:hover{transform:translateY(-4px)}
+.agentRoom article a:focus-visible,.agentRoom button:focus-visible{outline:3px solid coral}
+@media(prefers-reduced-motion:no-preference){.agentRoom article a{animation:folioIn .5s ease-out backwards}.agentRoom article a:nth-child(2){animation-delay:.1s}.agentRoom article a:nth-child(3){animation-delay:.2s}@keyframes folioIn{from{opacity:0;transform:translateY(16px) rotate(-2deg)}}}
+.agentRoom{background:#faf9f5;color:#141416;padding-inline:3.4vw}
+.exhibition{max-width:1780px;margin:auto}
+.exhibition nav{justify-content:flex-start;gap:2.6vw;border-color:#cecdc6;padding:15px 0}
+.exhibition nav strong{font:400 44px/.98 'Instrument Serif',Georgia,serif;letter-spacing:-2px;color:#103dee;margin-right:auto}
+.exhibition nav strong b{font:25px sans-serif;color:#ff5315;vertical-align:top;margin-left:3px}
+.exhibition nav a{font-size:15px;color:inherit}
+.exhibition nav a:last-child,.exhibition .recipe button{padding:12px 19px;background:#103dee;color:white;border-radius:32px}
+.showcase{display:grid;grid-template-columns:37fr 63fr;align-items:center;gap:3vw;padding:3vw 0 4vw}
+.showCopy h1,.exhibition h2{font:400 clamp(58px,7vw,143px)/.94 'Instrument Serif',Georgia,serif;letter-spacing:-.047em;margin:2vw 0}
+.exhibition i{font-style:italic;color:#103dee}
+.exhibition p{font-size:clamp(16px,1.25vw,23px);color:#414043;line-height:1.42}
+.showCopy p{max-width:34ch}
+.exhibition button,.exhibition figure{margin:0;padding:0;background:none;border:0;border-radius:0;text-align:left}
+.exhibition img{aspect-ratio:3/2;object-fit:cover;box-shadow:none;margin:0}
+.exhibition figure{min-width:0}
+.exhibition figcaption,.exhibition .indexHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.exhibition figcaption,.exhibition small,.exhibition .controls button{font:500 12px 'JetBrains Mono',monospace;letter-spacing:-.02em;color:inherit}
+.exhibition figcaption{padding-top:12px}
+.exhibition .controls{display:flex;gap:12px;margin-top:2.6vw}
+.exhibition .controls button{width:clamp(62px,5vw,98px)}
+.exhibition .controls img{margin-bottom:7px}
+.exhibition button[aria-pressed=true] img{outline:2px solid #103dee;outline-offset:3px}
+.exhibition button[aria-pressed=true],.exhibition button:hover,.exhibition a:hover{color:#103dee}
+.exhibition #index,.agentRoom #make{border-top:1px solid #c5c3bc;padding-top:22px}
+.exhibition .indexHead{margin-bottom:28px}
+.exhibition h2{font-size:clamp(44px,5vw,96px);margin:0}
+.exhibition .indexHead input{width:min(35vw,395px);padding:14px 18px;border:1px solid #d3d1c9;background:none;border-radius:30px}
+.exhibition .contactSheet{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw}
+.contactSheet span{display:block;font-size:clamp(19px,1.7vw,36px);margin-top:15px;letter-spacing:-.04em}
+.exhibition .recipe{display:grid;grid-template-columns:1fr 1.5fr;gap:2em;padding:3vw;margin:32px 0;background:#eeede7}
+.exhibition .recipe h2{margin-top:15px}
+.exhibition .recipe p{margin:0 0 20px;max-width:55ch}
+.exhibition .recipe button{display:inline-block;width:auto;font-size:14px;margin:0 8px 12px 0}
+.exhibition .recipe button+button{background:#151517}
+.exhibition .recipe a{white-space:nowrap;font-size:14px}
+.exhibition details{font:12px 'JetBrains Mono',monospace;cursor:pointer;margin-top:12px}
+.exhibition pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){.showcase,.exhibition .recipe{grid-template-columns:1fr;gap:24px;padding-block:28px}.showCopy h1{font-size:clamp(64px,12vw,90px);margin-top:18px}.exhibition nav a:not(:last-child){display:none}.exhibition nav strong{font-size:36px}.exhibition nav a:last-child{font-size:13px}.exhibition .indexHead{align-items:start;flex-direction:column}.exhibition .indexHead input{width:100%}.exhibition .contactSheet{display:flex;overflow-x:auto;padding:6px;gap:16px;scroll-snap-type:x mandatory}.exhibition .contactSheet button{flex:0 0 80%;scroll-snap-align:center}.exhibition .recipe{padding:22px}.exhibition figcaption{font-size:10px}.exhibition .recipe>div{min-width:0}}
+.workbench{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(320px,1fr);gap:4vw;align-items:start;max-width:1780px;margin:0 auto 56px}
+.agentRoom .workbench#make{border:none;padding-top:36px}
+.proof{min-width:0;padding:22px;background:#ecebe6}
+.proof header,.memory,.duo,.roll,.swatches{display:flex;align-items:center;gap:8px}
+.proof header{justify-content:space-between;flex-wrap:wrap}
+.proof header div{display:flex}
+.proof button,.memory button,.briefPane .filepick{background:transparent;width:auto;border:none;font:500 13px 'DM Sans';padding:8px 12px;margin:0;color:#171716;border-radius:30px}
+.proof button[aria-pressed=true]{background:#161614;color:white}
+.proof small,.briefPane label{font-size:11px;color:#353632}
+.proof .sheet{display:flex;align-items:center;justify-content:center;height:clamp(360px,35vw,730px);margin:18px 0}
+.sheet img{width:auto;max-width:100%;height:auto;max-height:100%;margin:0;box-shadow:0 9px 20px #18191417}
+.roll{margin:24px 0 14px;gap:10px}
+.roll button{flex:1;min-width:0;padding:0;border-radius:0}
+.roll button[aria-pressed=true]{outline:2px solid #103dee;outline-offset:3px}
+.roll img{margin:0;aspect-ratio:1.45;object-fit:cover;box-shadow:none}
+.briefPane h1{font-size:clamp(40px,4.6vw,88px);margin:0}
+.briefPane p{margin:12px 0;font-size:15px}
+.duo label:first-child,.memory select{flex:1}
+.duo input{height:45px;width:65px;padding:4px}
+.memory{margin:13px 0;flex-wrap:wrap}
+.memory button,.briefPane .filepick,.agentRoom button.secondary{border:1px solid #c7c6be;color:#161614;text-transform:none;cursor:pointer}
+.briefPane .filepick{position:relative}
+.filepick input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.agentRoom button.secondary{background:none;margin-top:8px}
+.agentRoom button:disabled{opacity:.5;cursor:default}
+.exhibition .recipe .swatches button{width:36px;height:36px;border-radius:0;margin:4px 0;padding:0}
+.exhibition .contactSheet{row-gap:26px}
+@media(max-width:900px){.workbench{grid-template-columns:1fr;gap:24px}.proof{padding:14px}.proof .sheet{height:clamp(220px,56vw,495px)}.proof header button{padding:6px 9px}.proof small{font-size:10px}.roll{gap:7px}.agentRoom .workbench#make{padding-top:12px}}
+.agentRoom .roles{display:flex;gap:12px;margin:22px auto 0;max-width:1780px}
+.agentRoom .roles button{margin:0;background:#ecebe6;color:#201f1d;text-align:left;font-size:20px;padding:15px 20px}
+.agentRoom .roles button[aria-pressed=true]{background:#103dee;color:white}
+.roles span{display:block;font-size:13px;margin-top:5px}
+.kit{border-top:1px solid #c7c6be;margin-top:22px;padding-top:18px}
+.kit p{max-width:none;margin:8px 0 16px}
+.kit iframe{border:0;width:100%;height:clamp(340px,35vw,720px);background:white}
+.adpair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.briefPane summary{margin-top:15px;cursor:pointer;font-size:14px}
+@media(max-width:640px){.agentRoom .roles{gap:4px}.agentRoom .roles button{padding:10px 6px;font-size:15px;text-align:center}.roles span{display:none}}
+.director{margin:20px 0 0;border-top:1px solid #c8c7bd}
+.director textarea{display:block;margin-top:8px;width:100%;min-height:64px;font:16px 'DM Sans';resize:vertical;padding:12px;background:#faf9f5;border:1px solid #cfcdc6;border-radius:9px;color:#1e2024}
+.director .controlsD,.ideas{display:flex;gap:8px;align-items:center;margin-top:10px}
+.director button{background:#fff;color:#161618;border-radius:8px;padding:11px 14px}
+.director .controlsD button:first-child,.director .estimate button:first-of-type{background:#103dee;color:white}
+.director .controlsD label,.ideas button{flex:1;min-width:0}
+.ideas button{font-size:13px;padding:7px;overflow-wrap:anywhere}
+.ideas img{height:105px;object-fit:contain;box-shadow:none}
+.director summary{cursor:pointer;margin:12px 0}
+.director p{margin:9px 0;font-size:14px;max-width:none;color:#373a40}
+.director input[type=range]{padding:0}
+.director .estimate{background:#fff7df;padding:12px;margin-top:10px}
+.director textarea:focus-visible,.director button:focus-visible{outline:2px solid #103dee}
+@media (prefers-reduced-motion:no-preference){.director button:active{transform:scale(.975)}}
+.director .scaleD{display:flex;height:18px;margin:15px 0}
+.scaleD span{flex:1}
+.director li{font-size:14px}
+.runAgency{display:flex;justify-content:space-between;gap:14px;align-items:center;border-bottom:1px solid #d8d6cf;padding:18px 0;max-width:1780px;margin:auto}
+.runAgency span{display:block;font-size:14px;color:#454653;margin-top:4px}
+.agentRoom .runAgency button,.agentRoom .agencyReview button{width:auto;margin:0;padding:10px 16px;font-size:14px}
+.agencyReview{border-top:1px solid #cccac4;margin-top:18px}
+.agencyReview details{border-bottom:1px solid #cccac4;padding:14px 0}
+.agencyReview summary{margin:0;font-weight:600}
+.agentRoom .agencyReview button{margin-top:8px}
+.rival{padding:12px;background:#f0efe9;margin:10px 0}
+.rival a{color:#1238b0;text-decoration:underline}
+.rival small{display:block}
+.agencyReview p{overflow-wrap:anywhere}
+@media(max-width:600px){.runAgency{display:grid}.runAgency button{justify-self:start}}

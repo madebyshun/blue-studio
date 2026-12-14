@@ -33,7 +33,6 @@ export default function Studio(){
   const [quickPrompt,setQuickPrompt]=useState('');
   const [dockPrompt,setDockPrompt]=useState('');
   const [models,setModels]=useState<Model[]>([]);
-  const [modelType,setModelType]=useState('text');
   const [dockMode,setDockMode]=useState<'image'|'edit'|'video'>('image');
   const [studioFormat,setStudioFormat]=useState<StudioFormatId>('marketing');
   const [tasteId,setTasteId]=useState<string>('cobalt-room');
@@ -256,7 +255,7 @@ export default function Studio(){
     await api('approve',{quoteId:quote.id});
     setQuote(null);
     if(quote.projectId===targetProject.current){setPrompt(current=>current===quote.draft?.prompt?'':current);setDockPrompt(current=>current===quote.draft?.dockPrompt?'':current);}
-    notify('Added to your Blue Studio queue. You can keep working.');
+    notify('Added to your Blew queue. You can keep working.');
     await refresh();
     if(id&&id===targetProject.current)await load(id);
   },'Adding to your queue…');
@@ -276,15 +275,23 @@ export default function Studio(){
   const activeFormat=findStudioFormat(studioFormat)||STUDIO_FORMATS[1];
   const projectJobs=state.jobs.filter(j=>j.projectId===id);
   const active=projectJobs.filter(j=>['queued','submitting','processing'].includes(j.state));
-  const available=models.filter(m=>m.type===modelType);
-  const chosen=available.find(m=>m.id===choices[modelType]);
+  const available=models.filter(m=>m.type==='text');
+  const chosen=available.find(m=>m.id===choices.text);
   const dockModelType=dockMode==='edit'?'inpaint':dockMode==='video'?'video':'image';
   const dockChosen=models.find(m=>m.type===dockModelType&&m.id===choices[dockModelType]);
   const imageAssets=assets.filter(a=>a.kind==='image');
   const shotsWithFrames=project?.shots.filter(s=>Boolean(s.assetId)).length||0;
   const readyVideos=assets.filter(a=>a.kind==='video').length;
 
-  const upload=(file:File)=>run(async()=>{
+  const [incoming,acceptMotion]=useState<{photo:string;brand:string;plan:{shots:{prompt:string}[]}}>();
+  useEffect(()=>{
+    if(location.hash!=='#motion')return;
+    try{
+      const data=JSON.parse(sessionStorage.getItem('blue:motion')||'null');
+      if(data&&typeof data.brand==='string'&&typeof data.photo==='string'&&data.photo.length<4000000&&typeof data.plan?.shots?.[0]?.prompt==='string')acceptMotion(data);
+    }catch{}
+  },[]);
+  const upload=(file:File,motion=false)=>run(async()=>{
     if(!project)return;
     const data=new FormData();
     data.set('projectId',project.id);
@@ -296,6 +303,10 @@ export default function Studio(){
     if(targetProject.current!==project.id)return;
     setSelected(d.id);
     setRefAssetId(d.id);
+    if(motion&&incoming){
+      setDockMode('video');setDockPrompt(incoming.plan.shots[0].prompt);setTab('Canvas');
+      acceptMotion(undefined);sessionStorage.removeItem('blue:motion');
+    }
     notify('Reference added to your private project.');
   });
 
@@ -323,13 +334,14 @@ export default function Studio(){
   return (
     <div className="app-shell studio-heritage">
       <aside className="sidebar">
-        <button className="wordmark" aria-label="Blue Studio home" onClick={()=>selectProject(null)}><Bloom size={28}/><span><Wordmark/><small>CREATIVE WORKSPACE</small></span></button>
-        <button className="workspace-switch" title="Workspace settings" onClick={()=>setModal('settings')}>
-          <span className="workspace-avatar">S</span>
-          <span>Creative room<small>Venice · local workspace</small></span>
-          <span className="glyph" aria-hidden="true">▾</span>
-        </button>
+        <button className="wordmark" aria-label="Blew home" onClick={()=>selectProject(null)}><Bloom size={28}/><span><Wordmark/><small>CREATIVE WORKSPACE</small></span></button>
         <button className="new-project side" onClick={()=>setModal('create')}><span className="glyph" aria-hidden="true">+</span> New project <span className="keycap">⌘ K</span></button>
+         {incoming&&<div><p>{incoming.brand} · Video draft</p>
+        {project?<button className="secondary" disabled={busy} onClick={()=>{
+          try{const bytes=Uint8Array.from(atob(incoming.photo),ch=>ch.charCodeAt(0));
+            upload(new File([bytes],'campaign.jpg',{type:'image/jpeg'}),true);
+          }catch{setActionError('Invalid campaign image.');}
+        }}>Import photo to {project.title}</button>:<p>Open or create a project to import this photo.</p>}</div>}
         <div className="nav-label">STUDIO</div>
         <nav>
           <button className={!id&&homeTab==='Projects'?'nav-active':''} onClick={()=>selectProject(null,'Canvas','Projects')}>Overview</button>
@@ -352,14 +364,14 @@ export default function Studio(){
             <small>Upfront quote caps · Venice API</small>
           </div>
           <button className="settings-link" onClick={()=>setModal('settings')}>Studio settings<span className="glyph" aria-hidden="true">→</span></button>
-          <a className="studio-site-link" href="/">About Blue Studio</a>
+          <a className="studio-site-link" href="/">About Blew</a>
           <div className="profile"><span className="profile-avatar">S</span><span>Shun<small>Local alpha</small></span><span className="alpha">ALPHA</span></div>
         </div>
       </aside>
 
       <main className="main">
         <header className="topbar">
-          <div className="breadcrumb"><span>Blue Studio</span><span className="glyph" aria-hidden="true">→</span><strong>{project?.title||'Overview'}</strong></div>
+          <div className="breadcrumb"><span>Blew</span><span className="glyph" aria-hidden="true">→</span><strong>{project?.title||'Overview'}</strong></div>
           <div className="top-actions">
             <span className="privacy-pill" title="Projects stay local; AI routed through Venice">Private room</span>
             <span className={'connection '+(state.configured?'connected':'')}><i/>{dataStatus!=='ready'?'Checking connection…':state.configured?'Venice connected':'Connect Venice'}</span>
@@ -385,7 +397,7 @@ export default function Studio(){
             <section className="studio-command-hero">
               <div className="studio-command-head">
                 <div>
-                  <span className="eyebrow"><span className="tiny-bloom">■</span> BLUE STUDIO / POWERED BY VENICE</span>
+                  <span className="eyebrow"><span className="tiny-bloom">■</span> BLEW / POWERED BY VENICE</span>
                   <h1>What do you want to create?</h1>
                 </div>
                 <div className="studio-command-links">
@@ -429,30 +441,6 @@ export default function Studio(){
               </div>
             </section>
 
-            <section className="start-section">
-              <div className="section-heading"><h2>Start with a format</h2><span>Choose a format. Make it yours.</span></div>
-              <div className="format-pills-grid">
-                {STUDIO_FORMATS.map(fmt=>(
-                  <button
-                    key={fmt.id}
-                    className="mode-card"
-                    onClick={()=>{
-                      setStudioFormat(fmt.id);
-                      setForm({...initial,title:`New ${fmt.shortLabel} project`,format:fmt.defaultRatio});
-                      setModal('create');
-                    }}
-                  >
-                    <div className="mode-card-top">
-                      <span className="mode-badge">{fmt.defaultRatio}</span>
-                      <span className="glyph" aria-hidden="true">+</span>
-                    </div>
-                    <strong>{fmt.name}</strong>
-                    <p>{fmt.description}</p>
-                  </button>
-                ))}
-              </div>
-            </section>
-
             <section className="projects-section">
               <div className="section-heading">
                 <div className="section-tabs">{['Projects','Templates'].map(t=><button className={homeTab===t?'active':''} onClick={()=>setHomeTab(t)} key={t}>{t}{t==='Projects'&&<span>{state.projects.length}</span>}</button>)}</div>
@@ -465,7 +453,6 @@ export default function Studio(){
                     <div className="project-cover">
                       <img src={state.covers?.[p.id]?'/api/assets/'+state.covers[p.id]:`/samples/${['bloom','orbit','studio'][i%3]}.svg`} alt={p.title+' cover'}/>
                       <span>{p.sample?'Sample project':'Project'}</span>
-                      <span className="cover-open"></span>
                     </div>
                     <div className="project-card-title"><strong>{p.title}</strong></div>
                     <p>{p.format} <span>·</span> {new Date(p.updatedAt).toLocaleDateString('en',{month:'short',day:'numeric'})}</p>
@@ -476,7 +463,6 @@ export default function Studio(){
                     <div className="project-cover">
                       <img src={`/samples/${art}.svg`} alt={['Cobalt room','After hours','Soft studio'][i]+' sample illustration'}/>
                       <span>Sample template</span>
-                      <span className="cover-open"></span>
                     </div>
                     <div className="project-card-title"><strong>{['Cobalt launch visual','After hours campaign','Quiet studio study'][i]}</strong></div>
                     <p>Launch pack <span>·</span> Hand-designed sample</p>
@@ -484,7 +470,7 @@ export default function Studio(){
                 ))}
               </div>
             </section>
-            <footer className="dashboard-footer"><Bloom size={16}/> Your private blue room for design, art, and motion.<span>Blue Studio · tryblue.studio</span></footer>
+            <footer className="dashboard-footer"><Bloom size={16}/> Your private blue room for design, art, and motion.<span>Blew · tryblue.studio</span></footer>
           </div>
         ):(
           <div className="project-workspace">
@@ -761,7 +747,7 @@ export default function Studio(){
                                 <textarea value={s.prompt} onChange={e=>updateShot(s.id,'prompt',e.target.value)} onBlur={()=>save(project).catch(e=>notify(e.message))}/>
                               </label>
                               <div className="shot-controls">
-                                <button className="primary" onClick={()=>{setModelType('video');request('video',s.prompt,s.assetId,s.id,{endAssetId:s.endAssetId});}}>Step 2 · Animate shot</button>
+                                <button className="primary" onClick={()=>request('video',s.prompt,s.assetId,s.id,{endAssetId:s.endAssetId})}>Step 2 · Animate shot</button>
                                 {first&&first.kind==='image'&&<button className="secondary" onClick={()=>useAsReference(first,'edit')}>Edit frame</button>}
                               </div>
                             </div>
@@ -819,7 +805,7 @@ export default function Studio(){
                     )}
                     {project.messages.map(m=>(
                       <div className={'message '+m.role} key={m.id}>
-                        <span>{m.role==='assistant'?<Bloom size={15}/>:<span className="user-dot">S</span>}{m.role==='assistant'?'Blue Studio':'You'}</span>
+                        <span>{m.role==='assistant'?<Bloom size={15}/>:<span className="user-dot">S</span>}{m.role==='assistant'?'Blew':'You'}</span>
                         <div className="message-copy"><Markdown skipHtml components={{a:({children,href})=><a href={href} target="_blank" rel="noreferrer noopener">{children}</a>}}>{m.content}</Markdown></div>
                         {m.role==='assistant'&&m.actions?.length?(
                           <div className="chat-actions">
@@ -845,26 +831,19 @@ export default function Studio(){
                   </div>
 
                   <div className="composer">
-                    <div className="composer-actions">
-                      {['text','image','inpaint','video'].map((type,i)=>(
-                        <button className={type===modelType?'active':''} onClick={()=>setModelType(type)} key={type} title={['Chat','Create image','Edit image','Create video'][i]}>
-                          {[,,,][i]}
-                          <span>{['Chat','Image','Edit','Video'][i]}</span>
-                        </button>
-                      ))}
-                    </div>
                     <textarea
-                      placeholder={modelType==='text'?'Ask Blue Studio to refine or brainstorm…':modelType==='image'?'Describe the visual you want…':modelType==='inpaint'?'Describe a local edit on the selected asset…':'Describe camera movement…'}
+                      aria-label="Creative direction chat"
+                      placeholder="Ask your creative director to refine the brief or plan next steps…"
                       value={prompt}
                       onChange={e=>setPrompt(e.target.value)}
-                      onKeyDown={e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&prompt.trim())request(modelType==='text'?'chat':modelType==='image'?'image':modelType==='inpaint'?'edit':'video',prompt,selected||undefined);}}
+                      onKeyDown={e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&prompt.trim())request('chat',prompt);}}
                     />
                     <div className="composer-bottom">
-                      <select aria-label="Venice model" value={choices[modelType]||''} onChange={e=>setChoices({...choices,[modelType]:e.target.value})}>
-                        <option value="">Choose a model</option>
+                      <select aria-label="Chat model" value={choices.text||''} onChange={e=>setChoices({...choices,text:e.target.value})}>
+                        <option value="">Choose a chat model</option>
                         {available.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
                       </select>
-                      <button className="send-button" disabled={busy||!prompt.trim()} title="Review generation cost" onClick={()=>request(modelType==='text'?'chat':modelType==='image'?'image':modelType==='inpaint'?'edit':'video',prompt,selected||undefined)}>
+                      <button className="send-button" disabled={busy||!prompt.trim()} title="Send message" onClick={()=>request('chat',prompt)}>
                         {busy?<span className="glyph spin" aria-hidden="true">…</span>:<span className="glyph" aria-hidden="true">↑</span>}
                       </button>
                     </div>
@@ -904,7 +883,7 @@ export default function Studio(){
             {modal==='create'?(
               <>
                 <span className="modal-bloom"><Bloom size={30}/></span>
-                <span className="eyebrow">BLUE STUDIO · NEW PROJECT</span>
+                <span className="eyebrow">BLEW · NEW PROJECT</span>
                 <h2>What are we creating?</h2>
                 <p>Pick a format and describe your idea. You can pair it with any of the 16 Taste Presets inside the room.</p>
                 <form onSubmit={e=>{e.preventDefault();create();}}>
@@ -929,9 +908,8 @@ export default function Studio(){
               </>
             ):(
               <>
-                <span className="modal-bloom"></span>
-                <h2>Blue Studio settings.</h2>
-                <p>Blue Studio routes all generative AI through Venice. Your API key stays server-side in <code>.env.local</code>, never in the browser.</p>
+                <h2>Blew settings.</h2>
+                <p>Blew routes all generative AI through Venice. Your API key stays server-side in <code>.env.local</code>, never in the browser.</p>
                 <div className="settings-status"><span className={state.configured?'connected':''}><i/>{state.configured?'Venice key detected':'Venice not connected'}</span><code>VENICE_API_KEY</code></div>
                 <p className="settings-help">Configure your dedicated key in <code>.env.local</code>, then restart <code>BlueStudio.command</code>.</p>
                 <div className="settings-budget">
@@ -940,8 +918,8 @@ export default function Studio(){
                   <p>${usd(state.protectedMicros)} protected across queued, completed, and uncertain jobs.</p>
                 </div>
                 <div className="privacy-note"><span className="glyph" aria-hidden="true">✓</span><p>Local-only alpha at tryblue.studio preview. No public gallery, no telemetry, and Venice model privacy is displayed per request.</p></div>
-                <div className="launch-gates-box">
-                  <strong>Production Launch Gates (Step 3)</strong>
+                <details className="launch-gates-box">
+                  <summary>Advanced · System status &amp; API endpoints</summary>
                   <ul>
                     <li><span>Auth (Email/Passkey + Base Wallet)</span><em>Local cookie · Ready for cloud env</em></li>
                     <li><span>Private Object Storage (Signed URLs + SSRF)</span><em>Local disk · S3/R2 adapter ready</em></li>
@@ -954,7 +932,7 @@ export default function Studio(){
                     <a href="/llms.txt" target="_blank" rel="noreferrer">/llms.txt</a>
                     <a href="/SKILL.md" target="_blank" rel="noreferrer">/SKILL.md</a>
                   </div>
-                </div>
+                </details>
                 <button className="secondary" onClick={()=>{refresh();loadModels();}}>Refresh connection</button>
               </>
             )}
@@ -966,7 +944,6 @@ export default function Studio(){
         <div className="modal-backdrop">
           <section className="modal quote-modal" role="dialog" aria-modal="true" aria-label="Review cost">
             <button className="modal-close icon-button" aria-label="Close cost review" disabled={busy} onClick={()=>{setQuote(null);lastSavedFocus.current?.focus();}}><span className="glyph" aria-hidden="true">✕</span></button>
-            <span className="modal-bloom"></span>
             <span className="eyebrow">COST CLARITY BEFORE GENERATION</span>
             <h2>{quote.kind==='render'?'Render final MP4?':'Approve this run?'}</h2>
             <p className="quote-project">For <strong>{quote.projectTitle}</strong></p><p>{quote.label}</p>

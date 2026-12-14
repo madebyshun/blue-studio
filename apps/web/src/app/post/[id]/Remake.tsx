@@ -1,0 +1,67 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import {render,type Post} from '../../../../../../packages/agents/posts';
+import {TOPIC_NAMES,postUrl,starter,type Media,type Reference,type Topic} from '../../../../../../packages/agents/references';
+import Link from 'next/link';
+import {BrandBar,drawable,uri,useBrand,useLetters,withLogo} from '../../../components/brand';
+import Editor from '../../../components/Editor';
+
+const MEDIA_NAMES:Record<Media,string>={video:'Video',image:'Image',link:'Link preview',text:'Text only'};
+const ASK:Record<Topic,string>={launch:'a launch post',update:'a product update post',funding:'a funding announcement',milestone:'a milestone post',hiring:'a hiring post',brand:'a brand reveal post',event:'an event post',partnership:'a partnership post'};
+const day=(d:string)=>new Date(d).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const first=(s:string)=>s[0].toUpperCase()+s.slice(1);
+/** Two ways to remake a post: hand its link to an assistant, or start from the matching layout here. */
+export default function Remake({r}:{r:Reference}){
+  const [brand]=useBrand(),[edit,setEdit]=useState(false),[note,setNote]=useState('');
+  const letters=useLetters(brand);
+  // A draft written by Venice from the visitor's own news replaces the sample words.
+  const [news,setNews]=useState(''),[draft,setDraft]=useState<{post:Post;by:{model:string;input_tokens:number;output_tokens:number}}>(),[busy,setBusy]=useState(false),[said,setSaid]=useState('');
+  const mine=useMemo(()=>{
+    const base=starter(r,brand.name.trim()||'Your brand',brand.color);
+    return withLogo(draft?{...draft.post,brand:{...draft.post.brand,name:base.brand.name,color:base.brand.color}}:base,brand);
+  },[r,brand,draft]);
+  async function write(){
+    if(busy)return;
+    if(!brand.name.trim()){setSaid('Type your brand name above first.');return;}
+    if(news.trim().length<12){setSaid('Say what happened in a sentence or two.');return;}
+    setBusy(true);setSaid('Venice is writing…');
+    try{
+      const res=await fetch('/api/v1/draft',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({news:news.trim(),brand:{name:brand.name.trim(),...(brand.color?{color:brand.color}:{})},reference_id:r.id})});
+      const body=await res.json();
+      if(!res.ok)setSaid(body.error||'Venice did not answer. Try again in a minute.');
+      else{setDraft({post:body.post,by:body.written_by});setSaid('');}
+    }catch{setSaid('Venice did not answer. Try again in a minute.');}
+    setBusy(false);
+  }
+  const preview=useMemo(()=>{const [post,l]=drawable(mine,letters);return uri(render(post,['wide'],undefined,l)[0].svg);},[mine,letters]);
+  // The site's own address is only known in the browser, so the prompt is built after the page loads.
+  const [here,setHere]=useState('');
+  useEffect(()=>setHere(location.origin),[]);
+  const text=`Make ${ASK[r.topic]} like this one for us with Blew:\n“${r.name}: ${r.notice}”\n${here}/post/${r.id}\nAsk me for our name, our color and the facts to print. Borrow the structure only, never its words, artwork or logo. If Blew isn’t connected, send me to ${here}/mcp.`;
+  async function copy(){
+    try{await navigator.clipboard.writeText(text);setNote('Copied');}catch{setNote('Copying was blocked');}
+  }
+  return <>
+    <dl>
+      <div><dt>Remake</dt><dd><button onClick={copy} aria-live="polite">{note||'Copy prompt'}</button></dd></div>
+      {here&&<div><dt>Open in</dt><dd className="wall-looks"><a href={'https://claude.ai/new?q='+encodeURIComponent(text)} target="_blank" rel="noreferrer">Claude</a><a href={'https://chatgpt.com/?q='+encodeURIComponent(text)} target="_blank" rel="noreferrer">ChatGPT</a></dd></div>}
+      <div><dt>Topic</dt><dd>{TOPIC_NAMES[r.topic]}</dd></div><div><dt>Posted</dt><dd>{day(r.date)}</dd></div>
+      <div><dt>Type</dt><dd>{MEDIA_NAMES[r.media]}</dd></div><div><dt>Look</dt><dd className="wall-looks">{r.look.map(l=><Link key={l} href={'/inspiration?q='+encodeURIComponent(l)} prefetch={false}>{first(l)}</Link>)}</dd></div>
+    </dl>
+    <div className="wall-do">
+      <h2>Make it yours</h2>
+      <BrandBar/>
+      <div className="wall-write">
+        <label htmlFor="news">Your news, in your own words</label>
+        <textarea id="news" rows={3} maxLength={600} placeholder="We just raised $4M to build the calm inbox. Led by Northwind, with Parallel joining." value={news} onChange={e=>setNews(e.target.value)}/>
+        <button className="ag-btn" onClick={write} disabled={busy}>{busy?'Writing…':draft?'Write it again':'Write it with Venice'}</button>
+        <p aria-live="polite">{said||(draft?`Written by ${draft.by.model} on Venice, ${(draft.by.input_tokens+draft.by.output_tokens).toLocaleString('en')} tokens. Check every word before you post it.`:'A Venice text model writes the headline from your sentence. It may only use facts and numbers you typed. Your sentence and brand name are sent to Venice.')}</p>
+      </div>
+      <button className="wall-mine" onClick={()=>setEdit(true)}><img src={preview} width={1200} height={630} alt=""/><span>Edit the words and save</span></button>
+      <Link className="ag-btn line" href={'/create?shape=wide&prompt='+encodeURIComponent(`A picture for ${ASK[r.topic]}. Mood: ${r.look.join(', ')}. One clear subject, wide composition with empty space for a headline${brand.color?`, with accents in ${brand.color}`:''}.`)} prefetch={false}>Make a picture for this post</Link>
+      <Link className="ag-btn line" href="/kit">{brand.mark?'Change your logo or X cover':'Make a matching logo and X cover'}</Link>
+      <a className="ag-btn line" href={postUrl(r)} target="_blank" rel="noreferrer">See the original on X</a>
+    </div>
+    {edit&&<Editor title="Make it yours" start={mine} size="wide" close={()=>setEdit(false)}/>}
+  </>;
+}

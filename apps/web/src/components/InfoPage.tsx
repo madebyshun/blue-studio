@@ -1,35 +1,9 @@
-import Link from 'next/link';
-import Bloom, {Wordmark} from './Bloom';
-import './landing.css';
-import '../app/sky.css';
+import AgentNav,{AgentFoot} from './AgentNav';
 
-export default function InfoPage({eyebrow,title,intro,children}:{eyebrow:string;title:string;intro:string;children:React.ReactNode}){
-  return (
-    <div className="bloom-landing info-page">
-      <header className="lp-header">
-        <Link className="lp-brand" href="/"><Bloom size={28}/><Wordmark/></Link>
-        <Link href="/studio" className="lp-button lp-button-small">Open studio</Link>
-      </header>
-      <main className="info-main">
-        <span className="lp-eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
-        <p className="info-intro">{intro}</p>
-        <div className="info-content">{children}</div>
-        <div className="info-bottom">
-          <Link href="/" className="lp-outline-button">Back to Blue Studio</Link>
-          <Link href="/studio?demo=1" className="lp-button">Explore the launch demo</Link>
-        </div>
-      </main>
-      <footer className="lp-footer">
-        <div>
-          <Link className="lp-brand" href="/"><Bloom size={24}/><Wordmark/></Link>
-          <p>Your private blue room for design, art, and motion · tryblue.studio</p>
-        </div>
-        <div className="lp-footer-links">
-          <Link href="/guide">Studio guide</Link>
-          <Link href="/privacy">Privacy &amp; your data</Link>
-        </div>
-      </footer>
-    </div>
-  );
+export default function InfoPage({title,intro,children}:{title:string;intro:string;children:React.ReactNode}){
+  return <main className="ag">
+    <AgentNav/>
+    <div className="mc info"><h1>{title}</h1><p className="home-lead">{intro}</p>{children}</div>
+    <AgentFoot/>
+  </main>;
 }

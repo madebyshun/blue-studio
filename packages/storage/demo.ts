@@ -14,7 +14,7 @@ export async function importDemo(owner:string){
  const zip=await JSZip.loadAsync(await fs.readFile(path.join(rootDir(),'output/bluebloom-launch-pack.zip')));
  const meta=JSON.parse(await zip.file('assets.json')!.async('string')) as Asset[];
  const ids=new Map(meta.map(a=>[a.id,uid()]));
- const p:Project={...source,id:uid(),owner,title:'Blue Studio · Venice launch demo',createdAt:now(),updatedAt:now(),sample:false,directions:source.directions.map(d=>({...d,id:uid()})),shots:source.shots.map(s=>({...s,id:uid(),assetId:s.assetId?ids.get(s.assetId):undefined})),messages:source.messages.map(m=>({...m,id:uid()}))};
+ const p:Project={...source,id:uid(),owner,title:'Blew · Venice launch demo',createdAt:now(),updatedAt:now(),sample:false,directions:source.directions.map(d=>({...d,id:uid()})),shots:source.shots.map(s=>({...s,id:uid(),assetId:s.assetId?ids.get(s.assetId):undefined})),messages:source.messages.map(m=>({...m,id:uid()}))};
  const assets:Asset[]=[];const created:string[]=[];
  try{
   for(const a of meta){const original=db.asset(a.id,source.owner);if(original.projectId!==source.id)throw new Error('Invalid demo source');const id=ids.get(a.id)!;const ext=original.kind==='image'?'png':'mp4',filename=id+'.'+ext;const bytes=await zip.file(a.id+'.'+ext)?.async('nodebuffer');if(!bytes)throw new Error('Demo media missing');await fs.writeFile(path.join(/* turbopackIgnore: true */ assetDir(),filename),bytes,{mode:0o600});created.push(filename);assets.push({...original,id,owner,projectId:p.id,filename,parentId:a.parentId?ids.get(a.parentId)||null:null,createdAt:now(),label:a.kind==='video'?'Flower motion · Venice':a.parentId?'Satin blue · edited version':'Sculptural blue · original'});}

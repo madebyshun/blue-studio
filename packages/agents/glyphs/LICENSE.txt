@@ -1,0 +1,9 @@
+Outlines in this folder come from fonts under the SIL Open Font License 1.1 (https://openfontlicense.org).
+They are data for drawing, not installable fonts. Made by scripts/build-glyphs.mjs.
+
+grotesk: Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+wide: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+serif: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
+poster: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+tech: Copyright 2023 The Tektur Project Authors (https://www.github.com/hyvyys/Tektur)
+round: Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)

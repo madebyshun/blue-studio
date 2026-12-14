@@ -1,5 +1,7 @@
 .kit-page{min-height:100vh;background:#f7f9fc;color:#0f172a;font-family:'DM Sans',system-ui,sans-serif}
-.kit-header{max-width:1240px;margin:0 auto;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.kit-header{max-width:1240px;margin:0 auto;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.kit-nav{display:flex;align-items:center;gap:22px;font-size:14px;font-weight:500;color:#475569}
+.kit-nav a:hover{color:#0047ff}
 .kit-brand{display:inline-flex;align-items:center;gap:9px;color:#0047ff;font:800 22px 'Manrope',sans-serif;letter-spacing:-1px}
 .kit-brand span span{color:#6b96ff}
 .kit-brand small{font:700 10px 'DM Sans',sans-serif;letter-spacing:1.2px;padding:4px 8px;border-radius:999px;background:#eef3ff;color:#1d4ed8;margin-left:6px}

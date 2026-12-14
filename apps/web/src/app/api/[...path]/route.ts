@@ -85,7 +85,7 @@ async function route(req:NextRequest,ctx:{params:Promise<{path:string[]}>}){
     if(parts[0]==='assets'&&parts[1]&&method==='GET'){
       const a=db.asset(idSchema.parse(parts[1]),o);
       const b=await fs.readFile(path.join(assetDir(),a.filename));
-      return new Response(new Uint8Array(b),{headers:{'Content-Type':a.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':req.nextUrl.searchParams.has('download')?`attachment; filename="blue-studio-${a.id}.${a.filename.split('.').pop()}"`:'inline',...(a.mime==='image/svg+xml'?{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; sandbox"}:{})}});
+      return new Response(new Uint8Array(b),{headers:{'Content-Type':a.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':req.nextUrl.searchParams.has('download')?`attachment; filename="blew-${a.id}.${a.filename.split('.').pop()}"`:'inline',...(a.mime==='image/svg+xml'?{'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; sandbox"}:{})}});
     }
     if(parts[0]==='quote'&&method==='POST'){
       const action=actionSchema.parse(await req.json()),p=db.project(action.projectId,o);
@@ -128,12 +128,12 @@ async function route(req:NextRequest,ctx:{params:Promise<{path:string[]}>}){
     }
     if(parts[0]==='export'&&parts[1]&&method==='GET'){
       const data=await exportPack(db,idSchema.parse(parts[1]),o);
-      return new Response(new Uint8Array(data),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="blue-studio-pack.zip"','Cache-Control':'no-store'}});
+      return new Response(new Uint8Array(data),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="blew-pack.zip"','Cache-Control':'no-store'}});
     }
     if(parts[0]==='render'&&parts[1]&&method==='GET'){
       const job=db.job(idSchema.parse(parts[1]),o);
       if(job.kind!=='render'||job.state!=='ready'||!job.result||!/^([a-f0-9]{32})\.mp4$/.test(job.result))throw new Error('Export is not ready');
-      return new Response(new Uint8Array(await fs.readFile(path.join(assetDir(),job.result))),{headers:{'Content-Type':'video/mp4','Content-Disposition':'attachment; filename="blue-studio-film.mp4"','Cache-Control':'no-store'}});
+      return new Response(new Uint8Array(await fs.readFile(path.join(assetDir(),job.result))),{headers:{'Content-Type':'video/mp4','Content-Disposition':'attachment; filename="blew-film.mp4"','Cache-Control':'no-store'}});
     }
     return NextResponse.json({error:'Not found'},{status:404});
   }catch(e){

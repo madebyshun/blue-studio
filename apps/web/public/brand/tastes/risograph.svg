@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#FAF7F0"/>
+    <defs>
+      <pattern id="rs-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.4" fill="#0047ff"/></pattern>
+      <pattern id="rs-dots-c" width="10" height="10" patternUnits="userSpaceOnUse" x="5" y="5"><circle cx="5" cy="5" r="2.2" fill="#ff5c5c"/></pattern>
+      <filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".09"/></feComponentTransfer></filter>
+    </defs>
+    <rect width="640" height="400" fill="#faf7f0"/>
+    <circle cx="256" cy="204" r="126" fill="#0047ff" opacity=".82"/>
+    <circle cx="384" cy="196" r="126" fill="#ff5c5c" opacity=".78" style="mix-blend-mode:multiply"/>
+    <rect x="70" y="48" width="210" height="90" fill="url(#rs-dots)" opacity=".42"/>
+    <rect x="360" y="262" width="210" height="90" fill="url(#rs-dots-c)" opacity=".45"/>
+    <rect width="640" height="400" filter="url(#g)"/>
+  </svg>

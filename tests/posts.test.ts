@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fc from 'fast-check';
+import sharp from 'sharp';
+import {dispatch} from '../packages/agents/mcp';
+import {BRANDS,PICTURED,REFERENCES,findReferences,starter,validReference,validShot} from '../packages/agents/references';
+import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,measure,post,render,type Post} from '../packages/agents/posts';
+import {MARKS,lettersFor,loadFace} from '../packages/agents/marks';
+
+const base:Post={brand:{name:'R&D <Lab>',color:'#0d47ff',style:'signal'},kind:'launch',headline:'Ship it'};
+async function rpc(method:string,params:object={}){
+  return (await (await dispatch(new Request('http://localhost/',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}))).json()).result;
+}
+const call=async(name:string,args:object)=>{const r=await rpc('tools/call',{name,arguments:args});return {...r,data:r.isError?undefined:JSON.parse(r.content[0].text)};};
+
+test('without an account, only the eight free tools are offered',async()=>{
+  const {tools}=await rpc('tools/list');
+  assert.deepEqual(tools.map((t:any)=>t.name),['find_models','get_guide','find_references','draft_post','create_post','revise_post','draft_brand','create_brand_kit','save_brand']);
+  // Three tools reach outside: the catalog search reads Venice’s public model list, and the two drafters ask a Venice text model.
+  for(const t of tools){assert.equal(t.inputSchema.type,'object');assert.equal(t.annotations.openWorldHint,['find_models','draft_post','draft_brand'].includes(t.name));}
+});
+test('every kind, style and art rasterizes at its stated size',async()=>{
+  for(const kind of KINDS)for(const style of STYLES)for(const art of ARTS){
+    const files=render(post.parse({...base,kind,art,figure:'$4M',brand:{...base.brand,style}}));
+    assert.deepEqual(files.map(f=>f.size),[...SIZES]);
+    assert.ok(files.every(f=>f.svg.includes('R&amp;D &lt;Lab&gt;')&&!f.svg.includes('NaN')));
+    if(art==='rise'){const m=await sharp(Buffer.from(files[0].svg)).metadata();assert.deepEqual([m.width,m.height],[1200,630]);}
+  }
+});
+test('text stays inside the frame and cannot inject markup',()=>{
+  const word=fc.string({minLength:1,maxLength:70,unit:fc.constantFrom(...'WMiaé ệđ<>&"0$.—'.split(''))});
+  fc.assert(fc.property(word,word,fc.array(word,{maxLength:4}),fc.constantFrom(...KINDS),fc.constantFrom(...STYLES),fc.constantFrom(undefined,...LAYOUTS),(headline,detail,points,kind,style,layout)=>{
+    const p=post.safeParse({brand:{name:'W'.repeat(28),color:'#777777',style,url:'example.com'},kind,layout,headline,detail,figure:'WWWWWWWWWW',...(points.length?{points}:{})});
+    if(!p.success)return;
+    for(const {svg,width,height} of render(p.data)){
+      const clean=svg.replace(/<text [^>]*>([^<>]*)<\/text>/g,(all,body)=>{
+        const at=(k:string)=>Number(all.match(new RegExp(` ${k}="([-\\d.]+)"`))![1]);
+        const value=body.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+        const long=measure(value)*at('font-size'),start=at('x')-(all.includes('text-anchor="middle"')?long/2:0);
+        assert.ok(start>=-1&&start+long<=width+1,`overflow in ${layout}: ${value}`);
+        assert.ok(at('y')>0&&at('y')<height);
+        return '';
+      });
+      assert.doesNotMatch(clean,/<(?!\/?(svg|rect|circle|ellipse|path|g|defs|clipPath|filter|feGaussianBlur|linearGradient|radialGradient|stop|pattern)[ >])/);
+    }
+  }),{numRuns:1500,seed:84532});
+});
+test('create, revise and remove keep untouched fields',async()=>{
+  const made=await call('create_post',{...base,detail:'One line.'});
+  assert.equal(made.content.length,4);
+  assert.ok(made.content.slice(1).every((c:any)=>c.mimeType==='image/jpeg'));
+  const next=await call('revise_post',{post:made.data.post,changes:{headline:'Shipped',detail:null,brand:{style:'paper'}},sizes:['square']});
+  assert.deepEqual(next.data.post,{...base,headline:'Shipped',brand:{...base.brand,style:'paper'}});
+  assert.deepEqual(next.data.files.map((f:any)=>f.size),['square']);
+});
+test('a missing figure comes back as a readable error, never a guess',async()=>{
+  for(const kind of ['funding','metric']){
+    const r=await call('create_post',{...base,kind});
+    assert.ok(r.isError);assert.match(r.content[0].text,/figure/);
+  }
+  assert.ok((await call('create_post',{...base,brand:{name:'A',color:'blue'}})).isError);
+});
+test('references are real post links, searchable in two languages, and each one starts a valid post',async()=>{
+  assert.equal(new Set(REFERENCES.map(r=>r.id)).size,REFERENCES.length);
+  for(const r of REFERENCES){
+    assert.ok(validReference(r),r.id);
+    // The post id encodes its date, so a typo in either one shows up here.
+    const posted=Number((BigInt(r.id)>>22n)+1288834974657n);
+    assert.ok(Math.abs(posted-Date.parse(r.date))<2*86400000,`${r.handle} ${r.date}`);
+    assert.ok(post.safeParse(starter(r)).success,r.id);
+  }
+  assert.equal(findReferences({query:'tuyển dụng'})[0].topic,'hiring');
+  assert.equal(findReferences({query:'linear'})[0].handle,'linear');
+  assert.ok(findReferences({topic:'funding',query:'huge number'}).every(r=>r.topic==='funding'));
+  const one=await call('find_references',{post:'https://tryblue.studio/post/'+REFERENCES[3].id});
+  assert.deepEqual(one.data.posts.map((p:any)=>p.id),[REFERENCES[3].id]);
+  assert.ok((await call('find_references',{post:'https://x.com/a/status/123456789012'})).isError);
+  const none=await call('find_references',{query:'zzzz'});
+  assert.equal(none.data.matches,0);assert.ok(none.data.note&&none.data.posts.length);
+  assert.match(none.data.posts[0].link,/^https:\/\/x\.com\/\w+\/status\/\d+$/);
+});
+test('gallery pictures may only come from X’s own media hosts',()=>{
+  const ok={src:'https://pbs.twimg.com/media/a.jpg',w:1200,h:675,avatar:'https://pbs.twimg.com/b.jpg'};
+  assert.ok(validShot(ok));
+  for(const bad of [{src:'https://pbs.twimg.com.evil.example/a.jpg'},{src:'/home/photo.webp'},{avatar:'https://example.com/a.jpg'},{w:0}])assert.ok(!validShot({...ok,...bad}),JSON.stringify(bad));
+});
+test('the brand list covers every pictured post once, most posts first',()=>{
+  assert.equal(new Set(BRANDS.map(b=>b.name)).size,BRANDS.length);
+  assert.equal(BRANDS.reduce((n,b)=>n+b.posts.length,0),PICTURED.length);
+  for(const [i,b] of BRANDS.entries()){
+    assert.ok(b.posts.length>0&&b.colors.length>0&&b.posts.every(r=>r.name===b.name&&b.colors.includes(r.start.color)),b.name);
+    assert.ok(b.colors.every(c=>/^#[0-9a-f]{6}$/.test(c)),b.name);
+    if(i)assert.ok(BRANDS[i-1].posts.length>=b.posts.length,b.name);
+  }
+});
+test('layers are named and a picture replaces the art',()=>{
+  const [f]=render(post.parse({...base,detail:'One line.'}),['square'],'data:image/png;base64,AAAA');
+  for(const id of ['brand','headline','detail','label','art'])assert.ok(f.svg.includes(`<g id="square-${id}"`),id);
+  assert.ok(f.svg.includes('<image href="data:image/png;base64,AAAA"'));
+  assert.throws(()=>render(post.parse(base),['square'],'https://example.com/x.png'));
+});
+test('a brand with a logo draws it at the head of every layout, inside the frame',async()=>{
+  const letters=await loadFace('wide');
+  for(const layout of [undefined,...LAYOUTS])for(const mark of MARKS){
+    const p=post.parse({...base,layout,brand:{name:'W'.repeat(28),color:'#16794c',style:'night',mark,face:'wide'}});
+    for(const {svg,size,width} of render(p,SIZES,undefined,letters)){
+      const head=svg.match(new RegExp(`<g id="${size}-brand">(.*?)</g><g id="${size}-`))?.[1]??'';
+      assert.ok(head.includes('<path')&&!head.includes('<text'),`${layout} ${mark} ${size}`);
+      assert.ok(!svg.includes('NaN'));
+      // The name is the last path of the head. Its right edge stays inside the frame.
+      const xs=[...head.slice(head.lastIndexOf('<path')).matchAll(/(-?[\d.]+) -?[\d.]+/g)].map(m=>Number(m[1]));
+      assert.ok(Math.min(...xs)>=0&&Math.max(...xs)<=width,`${layout} ${mark} ${size} ${Math.max(...xs)}`);
+    }
+  }
+  assert.throws(()=>render(post.parse({...base,brand:{...base.brand,mark:'petals'}})),/letters/);
+  await assert.rejects(lettersFor({name:'Сова',mark:'crop'}),/cannot draw/);
+  assert.equal(await lettersFor({name:'Сова'}),undefined);
+});
+test('assistants can put a logo on a post, change it and take it off',async()=>{
+  const kit=await call('create_brand_kit',{name:'Kite',color:'#16794c',mark:'petals',face:'round'});
+  assert.deepEqual(kit.data.post_brand,{name:'Kite',color:'#16794c',mark:'petals',face:'round'});
+  const made=await call('create_post',{...base,brand:kit.data.post_brand,sizes:['wide']});
+  assert.equal(made.data.post.brand.mark,'petals');
+  assert.ok(made.data.files[0].svg.includes('<g id="wide-brand"><g transform'));
+  const off=await call('revise_post',{post:made.data.post,changes:{brand:{mark:null,face:null}},sizes:['wide']});
+  assert.equal(off.data.post.brand.mark,undefined);
+  assert.ok(off.data.files[0].svg.includes('<g id="wide-brand"><text'));
+  const bad=await call('create_post',{...base,brand:{name:'Сова',mark:'crop'}});
+  assert.ok(bad.isError);assert.match(bad.content[0].text,/cannot draw/);
+});
+test('sample words from a reference never reach a finished post',async()=>{
+  for(const bad of [{figure:'$0M',kind:'funding'},{detail:'Replace with your round and lead investor.'},{brand:{...base.brand,name:'Your brand'}},{headline:'Kite × Partner'}]){
+    const r=await call('create_post',{...base,...bad});
+    assert.ok(r.isError,JSON.stringify(bad));assert.match(r.content[0].text,/placeholder/);
+  }
+  assert.ok(!(await call('create_post',{...base,headline:'Kite × Figma',sizes:['wide']})).isError);
+});
+test('a saved brand round-trips into a post',async()=>{
+  const {data}=await call('save_brand',{name:'Oddly',color:'#ff5a36',style:'paper'});
+  assert.deepEqual((await call('create_post',{...base,brand:data.brand})).data.post.brand,data.brand);
+});
+
+test('a batch of requests is refused in plain words, and broken JSON is still called broken',async()=>{
+  const send=async(body:string)=>(await (await dispatch(new Request('http://localhost/',{method:'POST',body}))).json()).error;
+  assert.deepEqual(await send(JSON.stringify([{jsonrpc:'2.0',id:1,method:'ping'},{jsonrpc:'2.0',id:2,method:'tools/list'}])),{code:-32600,message:'Send one request at a time. Batches are not supported.'});
+  assert.equal((await send('{not json')).code,-32700);
+});

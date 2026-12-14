@@ -3,26 +3,25 @@ import Link from 'next/link';
 import InfoPage from '../../components/InfoPage';
 
 export const metadata:Metadata={
-  title:'Studio guide — Blue Studio',
+  title:'Studio guide — Blew',robots:{index:false,follow:false},
   description:'From a first brief and taste preset to images, 3-step video direction, and an export-ready creative pack.'
 };
 
 export default function Guide(){
   return (
     <InfoPage
-      eyebrow="BLUE STUDIO GUIDE"
-      title="Your private blue room for design, art, and motion."
-      intro="A calm workspace to think, research, and direct visuals without AI slop. Pick a format, choose a taste preset, generate variants, and assemble short films."
+      title="Using the Studio workspace"
+      intro="The workspace runs on your own computer. Pick a format and a taste preset, make variants, and put a short film together."
     >
       <section>
         <h2>Start with a format and a taste preset.</h2>
         <p>Open a project and choose a creative mode (Web, Marketing, App UI, Art &amp; Poster, or Short Film) paired with a curated Taste Preset such as Swiss, Editorial, Brutalist, Luxury, or Cobalt Room. You can refine the brief at any time.</p>
-        <p>Need a starting point? <Link href="/studio?demo=1">Explore the launch demo</Link> to inspect real images, versions, scenes, and a 15-second film produced in Blue Studio. Importing the demo never starts a paid AI request.</p>
+        <p>Need a starting point? <Link href="/studio?demo=1">Explore the launch demo</Link> to inspect real images, versions, scenes, and a 15-second film produced in Blew. Importing the demo never starts a paid AI request.</p>
       </section>
       <section>
         <h2>Generate variants. Keep your originals.</h2>
         <p>Use the floating prompt dock to generate 1 to 4 variants in one pass, or click <strong>Use as reference</strong> on any asset to iterate locally with Edit. Your original stays linked to every new version.</p>
-        <p>Before any paid generation, Blue Studio shows the selected Venice model and conservative budget reservation. Approve when ready. Uncertain outcomes stay protected until reconciled rather than blindly retrying.</p>
+        <p>Before any paid generation, Blew shows the selected Venice model and conservative budget reservation. Approve when ready. Uncertain outcomes stay protected until reconciled rather than blindly retrying.</p>
       </section>
       <section>
         <h2>Direct short films in 3 steps.</h2>

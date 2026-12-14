@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#F4F4F5"/>
+    <defs>
+      <linearGradient id="mc-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f4f5"/><stop offset="1" stop-color="#a1a1aa"/></linearGradient>
+      <radialGradient id="mc-orb" cx=".35" cy=".32" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#52525b"/><stop offset="1" stop-color="#09090b"/></radialGradient>
+      <filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".09"/></feComponentTransfer></filter>
+    </defs>
+    <rect width="640" height="400" fill="url(#mc-bg)"/>
+    <polygon points="0,0 290,0 180,400 0,400" fill="#09090b"/>
+    <circle cx="376" cy="200" r="112" fill="url(#mc-orb)"/>
+    <rect width="640" height="400" filter="url(#g)"/>
+  </svg>

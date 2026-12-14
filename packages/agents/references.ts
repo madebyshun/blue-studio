@@ -1,0 +1,58 @@
+import data from './references.json';
+import shots from './reference-media.json';
+import {KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Style} from './posts';
+
+// Real posts, kept as links. Blew stores no copy of the text or media. The gallery shows posts with a
+// picture in reference-media.json, loaded from X’s own address. X refuses to serve clips to other sites, so those play in X’s embed. Agents can search every post: link plus our notes.
+export const TOPICS=['launch','update','funding','milestone','hiring','brand','event','partnership'] as const;
+export const MEDIA=['video','image','link','text'] as const;
+export type Topic=typeof TOPICS[number];
+export const TOPIC_NAMES:Record<Topic,string>={launch:'Launches',update:'Updates',funding:'Funding',milestone:'Milestones',hiring:'Hiring',brand:'Branding',event:'Events',partnership:'Partnerships'};
+export type Media=typeof MEDIA[number];
+export type Shot={src:string;w:number;h:number;avatar?:string};
+export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;look:string[];notice:string;borrow:string;start:{kind:Kind;style:Style;layout:Layout;color:string};shot?:Shot};
+
+export const REFERENCES=(data as Reference[]).map(r=>{const shot=(shots as Record<string,Shot>)[r.id];return shot?{...r,shot}:r;}).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+export const PICTURED=REFERENCES.filter(r=>r.shot);
+export type BrandEntry={name:string;avatar?:string;posts:Reference[];colors:string[]};
+/** Every brand on the wall, most posts first. Two accounts of one brand count once. Colors are the ones its posts start from. */
+export const BRANDS:BrandEntry[]=[...PICTURED.reduce((m,r)=>{
+  const b=m.get(r.name)??{name:r.name,avatar:r.shot?.avatar,posts:[],colors:[]};
+  b.posts.push(r);if(!b.colors.includes(r.start.color))b.colors.push(r.start.color);
+  return m.set(r.name,b);
+},new Map<string,BrandEntry>()).values()].sort((a,b)=>b.posts.length-a.posts.length||a.name.localeCompare(b.name));
+export const postUrl=(r:Pick<Reference,'handle'|'id'>)=>`https://x.com/${r.handle}/status/${r.id}`;
+const fromX=(url?:string)=>url===undefined||url.startsWith('https://pbs.twimg.com/');
+export const validShot=(s:Shot)=>s.w>0&&s.h>0&&fromX(s.src)&&fromX(s.avatar);
+export function validReference(r:Reference){
+  return /^\d{8,20}$/.test(r.id)&&/^\w{1,15}$/.test(r.handle)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&TOPICS.includes(r.topic)&&MEDIA.includes(r.media)
+    &&r.look.length>0&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(!r.shot||validShot(r.shot));
+}
+
+/** A post with the structure of a reference and placeholder words for the user to replace. */
+export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',color=r.start.color):Post{
+  const {kind,style,layout}=r.start,words=layout==='pair'?{headline:`${name} × Partner`,detail:'Say what the two of you made.'}:
+    layout==='ledger'&&kind==='funding'?{points:['Lead investor','Second investor','Third investor'],detail:'Replace with your round.'}:
+    r.topic==='event'?{headline:'Save the date',detail:'Day, place and city',label:'Event'}:
+    r.topic==='brand'?{headline:'We have a new look',detail:'Say what changed and why.',label:'New identity'}:{};
+  return {...SAMPLES[kind],...words,layout,brand:{name,color,style}};
+}
+
+const SAME:[RegExp,string][]=[
+  [/\b(tuyen dung|tuyen|job|jobs|recruit\w*|career\w*)\b/g,' hiring '],[/\b(goi von|raise\w*|series|round|investor\w*)\b/g,' funding '],
+  [/\b(ra mat|introduc\w*|announc\w*|release)\b/g,' launch '],[/\b(cap nhat|changelog|feature\w*|tinh nang)\b/g,' update '],
+  [/\b(cot moc|users|arr|anniversary|nguoi dung)\b/g,' milestone '],[/\b(thuong hieu|rebrand\w*|identity|logo)\b/g,' brand '],
+  [/\b(su kien|conference|meetup|hackathon|poster)\b/g,' event '],[/\b(hop tac|integration\w*|collab\w*)\b/g,' partnership '],
+  [/\b(toi|den|black)\b/g,' dark '],[/\b(trang|white|minimalist)\b/g,' light minimal '],[/\b(anh chup|photo\w*)\b/g,' photographic '],[/\b(bieu do|graph\w*)\b/g,' chart '],[/\b(so lieu|number\w*|metric\w*)\b/g,' number ']
+];
+const STOP=new Set(['the','and','for','with','post','posts','bai','dang','cho','mot','some','find','like','real','new','our','about']);
+const fold=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
+
+export function findReferences({query='',topic,media}:{query?:string;topic?:Topic;media?:Media}={}){
+  const plain=fold(query);
+  const words=[...new Set(SAME.reduce((s,[from,to])=>s.replace(from,all=>all+to),plain).split(/\s+/).filter(w=>w.length>1&&!STOP.has(w)))];
+  return REFERENCES.filter(r=>(!topic||r.topic===topic)&&(!media||r.media===media)).map(r=>{
+    const strong=` ${fold([r.topic,r.name,r.handle,...r.look].join(' '))} `,weak=` ${fold(r.notice+' '+r.borrow)} `;
+    return {r,score:words.reduce((n,w)=>n+(strong.includes(' '+w+' ')?3:strong.includes(' '+w)&&w.length>3?2:weak.includes(' '+w)&&w.length>3?1:0),0)};
+  }).filter(x=>!words.length||x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.r);
+}

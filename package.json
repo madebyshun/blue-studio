@@ -2,17 +2,23 @@
   "name": "blue-studio",
   "version": "0.1.0",
   "private": true,
+  "bin": {
+    "blew": "apps/web/public/cli/blew.mjs"
+  },
   "scripts": {
     "dev": "next dev apps/web --hostname 127.0.0.1 --port 3107",
     "build": "next build apps/web",
     "start": "next start apps/web --hostname 127.0.0.1 --port 3107",
     "worker": "tsx --env-file-if-exists=.env.local apps/worker/index.ts",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "venice:check": "tsx scripts/venice-check.ts",
     "benchmark": "tsx scripts/benchmark.ts",
     "workflow:check": "tsx scripts/workflow-check.ts",
-    "studio": "node scripts/studio.mjs"
+    "brand:art": "node --import tsx scripts/brand-art.tsx",
+    "studio": "node scripts/studio.mjs",
+    "serve": "node --env-file-if-exists=.env.local scripts/studio.mjs --built",
+    "reference:add": "tsx scripts/add-reference.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.0",
@@ -28,10 +34,17 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/tektur": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "fast-check": "^4.11.0",
+    "opentype.js": "^2.0.2",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   },

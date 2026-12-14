@@ -46,7 +46,7 @@ export default function CreativeKit(){
   // Tool 4: OG / X Banner Maker
   const [ogSize,setOgSize]=useState<'og'|'x'>('og');
   const [ogTheme,setOgTheme]=useState<'cobalt'|'swiss'|'obsidian'|'sand'>('cobalt');
-  const [ogEyebrow,setOgEyebrow]=useState('BLUE STUDIO · PRIVATE CREATIVE SPACE');
+  const [ogEyebrow,setOgEyebrow]=useState('BLEW · PRIVATE CREATIVE SPACE');
   const [ogTitle,setOgTitle]=useState('Your quiet room to design with taste.');
   const [ogFoot,setOgFoot]=useState('tryblue.studio');
   const ogCanvasRef=useRef<HTMLCanvasElement>(null);
@@ -189,7 +189,7 @@ export default function CreativeKit(){
     const c=ogCanvasRef.current;if(!c)return;
     const a=document.createElement('a');
     a.href=c.toDataURL('image/png');
-    a.download=`blue-studio-${ogSize}-card.png`;
+    a.download=`blew-${ogSize}-card.png`;
     a.click();
   };
 
@@ -218,9 +218,14 @@ export default function CreativeKit(){
     <div className="kit-page">
       <header className="kit-header">
         <Link href="/" className="kit-brand"><Bloom size={26}/><Wordmark/><small>CREATIVE KIT</small></Link>
+        <nav className="kit-nav" aria-label="Primary navigation">
+          <Link href="/">Home</Link>
+          <Link href="/guide">Guide</Link>
+          <Link href="/privacy">Privacy</Link>
+        </nav>
         <div className="kit-header-right">
-          <span className="kit-trust">100% Client-Side · 0 Uploads · 0 Login</span>
-          <Link href="/studio" className="kit-cta">Open Blue Studio<span className="glyph" aria-hidden="true">→</span></Link>
+          <span className="kit-trust">100% Client-Side · 0 Uploads</span>
+          <Link href="/studio" className="kit-cta">Open Studio<span className="glyph" aria-hidden="true">→</span></Link>
         </div>
       </header>
 
@@ -245,7 +250,7 @@ export default function CreativeKit(){
             <div className="kit-tool-grid">
               <div>
                 <h2>Taste Prompt Builder</h2>
-                <p className="kit-sub">Pair any idea with Blue Studio’s 5 Formats × 16 Taste Presets to eliminate generic AI slop. Copy and use anywhere — or run privately via Venice.</p>
+                <p className="kit-sub">Pair any idea with Blew’s 5 Formats × 16 Taste Presets to eliminate generic AI slop. Copy and use anywhere — or run privately via Venice.</p>
                 <div className="kit-field">
                   <label>Creative format</label>
                   <div className="kit-pill-row">
@@ -271,6 +276,9 @@ export default function CreativeKit(){
                 </div>
               </div>
               <div className="kit-output-card">
+                {(()=>{const currentTaste=TASTE_PRESETS.find(p=>p.id===tasteId);return currentTaste?(
+                  <img className="kit-preview-img" src={currentTaste.preview} alt={`${currentTaste.name} aesthetic study`}/>
+                ):null;})()}
                 <div className="kit-output-head">
                   <strong>Compiled Art-Direction Prompt</strong>
                   <button className="kit-btn-secondary" onClick={()=>copyText('prompt',compiledPrompt)}>
@@ -280,7 +288,7 @@ export default function CreativeKit(){
                 <pre className="kit-code">{compiledPrompt}</pre>
                 <div className="kit-bridge">
                   <span>Want 1–4 private variants with zero data retention?</span>
-                  <Link href="/studio" className="kit-cta">Run in Blue Studio</Link>
+                  <Link href="/studio" className="kit-cta">Run in Blew</Link>
                 </div>
               </div>
             </div>
@@ -413,7 +421,7 @@ export default function CreativeKit(){
             <div className="kit-tool-grid">
               <div>
                 <h2>Video First &amp; Last Frame Extractor</h2>
-                <p className="kit-sub">Extract exact First Frame and Last Frame PNGs from any local MP4/WebM — ready for Blue Studio’s 3-Step Video Director.</p>
+                <p className="kit-sub">Extract exact First Frame and Last Frame PNGs from any local MP4/WebM — ready for Blew’s 3-Step Video Director.</p>
                 <label className="kit-dropzone">
                   
                   <strong>Choose a local MP4 or WebM</strong>
@@ -448,7 +456,7 @@ export default function CreativeKit(){
                         <img src={f.url} alt={f.label}/>
                         <div>
                           <strong>{f.label} · {f.time}</strong>
-                          <a href={f.url} download={`blue-studio-${f.label.toLowerCase().replace(/\s+/g,'-')}.png`}>PNG</a>
+                          <a href={f.url} download={`blew-${f.label.toLowerCase().replace(/\s+/g,'-')}.png`}>PNG</a>
                         </div>
                       </div>
                     ))}
@@ -487,7 +495,7 @@ export default function CreativeKit(){
         <section className="kit-agent-bar">
           <div>
             <strong>Agent-Native from Day 1</strong>
-            <p>Use Blue Studio’s Taste Presets directly in Claude, Cursor, Codex, or Antigravity via <code>/llms.txt</code>, <code>/SKILL.md</code>, or <code>POST /api/v1/mcp</code>.</p>
+            <p>Use Blew’s Taste Presets directly in Claude, Cursor, Codex, or Antigravity via <code>/llms.txt</code>, <code>/SKILL.md</code>, or <code>POST /api/v1/mcp</code>.</p>
           </div>
           <div className="kit-agent-links">
             <a href="/llms.txt" target="_blank" rel="noreferrer">/llms.txt</a>

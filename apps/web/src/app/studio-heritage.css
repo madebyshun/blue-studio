@@ -62,3 +62,12 @@
 @media(max-width:700px){.studio-heritage .sidebar{width:64px;padding:18px 7px}.studio-heritage .main{margin-left:64px}.studio-heritage .wordmark>span{display:none}.studio-heritage .wordmark{padding:0;justify-content:center}.studio-heritage .inspector{left:72px!important;background:#07070c;border-color:#2a3549}.studio-heritage .studio-command-hero h1{font-size:26px}.studio-heritage .canvas-heading h2{font-size:22px}.studio-heritage .workspace-tabs button{white-space:nowrap}.studio-heritage .project-title{font-size:18px}}
 @media(min-width:701px) and (max-width:1000px){.studio-heritage .sidebar{width:74px;padding:18px 9px}.studio-heritage .main{margin-left:74px}.studio-heritage .wordmark{justify-content:center;padding:0}.studio-heritage .wordmark>span{display:none}.studio-heritage nav button,.studio-heritage .side-nav-link{font-size:0;justify-content:center}.studio-heritage .new-project.side{font-size:0}.studio-heritage .new-project.side svg{width:18px;height:18px}.studio-heritage .settings-link{font-size:0;justify-content:center}.studio-heritage .studio-site-link{display:none}}
 .studio-heritage .project-toolbar,.studio-heritage .inspector-top{background:#07070c;color:#e2e8f0}.studio-heritage .variant-picker button{background:#15151f;color:#94a3b8;border:1px solid #252539}.studio-heritage .variant-picker button.active{background:#4fc3f71a;color:#4fc3f7;border-color:#4fc3f780}.studio-heritage .icon-button{background:transparent}.studio-heritage .film-export,.studio-heritage .director-stepper>div{background:#0d0d14;border-color:#252539;color:#94a3b8}.studio-heritage .film-export strong,.studio-heritage .shot-content>input{color:#e2e8f0}.studio-heritage .director-stepper .active,.studio-heritage .director-stepper .done{background:#4fc3f70d;border-color:#4fc3f740}.studio-heritage .format-choice button{background:#07070c;border-color:#252539;color:#94a3b8}.studio-heritage .format-choice button.active{background:#4fc3f70d;border-color:#4fc3f7;color:#4fc3f7}
+/* Phones and small tablets: the sidebar becomes a bar across the top, and the page uses the full width.
+   The narrower icon-rail rules above would otherwise leave the page pushed off the right edge. */
+@media(max-width:960px){
+  .studio-heritage .sidebar{width:100%;padding:12px 16px}
+  .studio-heritage .main{margin-left:0;width:100%;min-width:0}
+  .studio-heritage .inspector{left:12px!important}
+  .studio-heritage nav button,.studio-heritage .side-nav-link{font-size:13px;justify-content:flex-start}
+  .studio-heritage .sidebar nav{max-width:100%}
+}

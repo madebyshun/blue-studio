@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#E2E8F0"/>
+    <defs>
+      <linearGradient id="cn-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#060a18"/><stop offset=".6" stop-color="#0b132b"/><stop offset="1" stop-color="#1c2c54"/></linearGradient>
+      <radialGradient id="cn-flare" cx=".68" cy=".46" r=".42"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".85"/><stop offset=".45" stop-color="#3a86ff" stop-opacity=".35"/><stop offset="1" stop-color="#0b132b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="640" height="400" fill="url(#cn-bg)"/>
+    <rect width="640" height="400" fill="url(#cn-flare)"/>
+    <rect x="0" y="184" width="640" height="3" fill="#93c5fd" opacity=".55"/>
+    <circle cx="436" cy="186" r="54" fill="none" stroke="#e2e8f0" stroke-opacity=".45" stroke-width="2"/>
+    <rect x="164" y="138" width="118" height="170" fill="#050814" opacity=".85"/>
+    <rect x="0" y="0" width="640" height="42" fill="#020617"/>
+    <rect x="0" y="358" width="640" height="42" fill="#020617"/>
+  </svg>

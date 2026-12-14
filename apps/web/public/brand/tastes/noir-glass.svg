@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#60A5FA"/>
+    <defs>
+      <linearGradient id="ng-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="1" stop-color="#0b1536"/></linearGradient>
+      <linearGradient id="ng-prism" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity=".42"/><stop offset="1" stop-color="#1d4ed8" stop-opacity=".14"/></linearGradient>
+    </defs>
+    <rect width="640" height="400" fill="url(#ng-bg)"/>
+    <rect x="176" y="72" width="180" height="256" rx="22" fill="url(#ng-prism)" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="284" y="108" width="180" height="220" rx="22" fill="#020617" fill-opacity=".62" stroke="#1d4ed8" stroke-width="2"/>
+    <line x1="176" y1="140" x2="356" y2="140" stroke="#93c5fd" stroke-opacity=".35" stroke-width="1"/>
+    <circle cx="356" cy="108" r="5" fill="#60a5fa"/>
+  </svg>

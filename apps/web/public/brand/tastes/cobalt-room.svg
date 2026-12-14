@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#F8FAFC"/>
+    <defs>
+      <linearGradient id="cr-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#dce7ff"/></linearGradient>
+      <linearGradient id="cr-beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0047ff" stop-opacity=".95"/><stop offset="1" stop-color="#3f7bf6" stop-opacity=".75"/></linearGradient>
+    </defs>
+    <rect width="640" height="400" fill="url(#cr-bg)"/>
+    <polygon points="360,0 640,0 640,400 220,400" fill="#e9f0ff"/>
+    <rect x="0" y="292" width="640" height="108" fill="#ffffff"/>
+    <line x1="0" y1="292" x2="640" y2="292" stroke="#cfe0ff" stroke-width="1.5"/>
+    <ellipse cx="350" cy="316" rx="118" ry="18" fill="#0047ff" opacity=".16"/>
+    <rect x="242" y="102" width="156" height="196" rx="78" fill="url(#cr-beam)"/>
+    <circle cx="320" cy="180" r="36" fill="#f8fafc" opacity=".92"/>
+    <rect x="44" y="42" width="84" height="4" fill="#0047ff"/>
+  </svg>

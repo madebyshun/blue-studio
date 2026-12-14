@@ -8,7 +8,7 @@ if (!configured()) throw new Error('Set VENICE_API_KEY in .env.local first');
 const modelId = process.env.VENICE_TEXT_MODEL;
 const model = (await catalog()).find(m => m.id === modelId && m.type === 'text');
 if (!model) throw new Error('Configured Venice text model is not available');
-const prompt = 'Reply with exactly: Blue Studio connection OK';
+const prompt = 'Reply with exactly: Blew connection OK';
 const price = await estimate('chat', model, {prompt});
 const db = store(), owner = 'venice-connection-check', at = now();
 const project = db.save({...briefSchema.parse({title:'Venice connection check',brief:'Developer integration check'}),id:uid(),owner,createdAt:at,updatedAt:at,directions:[],shots:[],messages:[],sample:false});

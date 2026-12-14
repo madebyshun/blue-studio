@@ -18,23 +18,27 @@ import './sky.css';
 
 export const metadata:Metadata={
   metadataBase:new URL(process.env.BLUE_STUDIO_SITE_URL||process.env.BLUEBLOOM_SITE_URL||'http://127.0.0.1:3107'),
-  title:'Blue Studio — The Private Creative Space for Design, Art & Video',
-  description:'Your private blue room for design, art, images and short films. Taste-first creative studio powered by Venice.',
-  applicationName:'Blue Studio',
+  title:'Blew — make and edit images on Venice’s models',
+  description:'Make a picture or change one thing in a photo. Pick a model served by Venice, see the price, then run it, on the web or from Claude, ChatGPT, Codex and Cursor.',
+  applicationName:'Blew',
   openGraph:{
-    title:'Blue Studio — The Private Creative Space for Design, Art & Video',
-    description:'A quiet blue room where ideas take shape. Create designs, art, images and short films with Venice.',
+    title:'Make the picture. Change one thing.',
+    description:'Images on models served by Venice, with the price shown before anything runs.',
     type:'website',
-    images:[{url:'/brand/og.png',width:1200,height:630,alt:'Blue Studio: image, video and chat, powered by Venice'}]
+    images:[{url:'/brand/og.png',width:1200,height:630,alt:'Blew'}]
   },
   twitter:{
     card:'summary_large_image',
-    title:'Blue Studio — Private Taste Studio',
-    description:'Your private blue room for design, art, and motion. Powered by Venice.',
+    title:'Make the picture. Change one thing.',
+    description:'Images on models served by Venice, with the price shown before anything runs.',
     images:['/brand/og.png']
   }
 };
 
 export default function Layout({children}:{children:React.ReactNode}){
-  return <html lang="en"><body>{children}</body></html>;
+  // Runs before the first paint so the page never flashes the wrong theme: the saved choice, else the system setting.
+  // A plain script in <head> on purpose: next/script queues its code until Next has loaded, which is after the first paint.
+  // In development React logs “Encountered a script tag” for it; the script has already run from the server’s HTML by then.
+  const theme="(function(){var t;try{t=localStorage.getItem('blew-theme')}catch(e){}if(t!=='light'&&t!=='dark'){try{t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){t='dark'}}document.documentElement.dataset.theme=t})()";
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:theme}}/></head><body>{children}</body></html>;
 }

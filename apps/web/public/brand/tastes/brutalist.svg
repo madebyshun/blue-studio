@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400"><rect width="640" height="400" fill="#E4E4E7"/>
+    <defs><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".09"/></feComponentTransfer></filter></defs>
+    <rect width="640" height="400" fill="#e4e4e7"/>
+    <polygon points="0,280 640,210 640,400 0,400" fill="#d4d4d8"/>
+    <polygon points="140,70 360,70 360,340 140,340" fill="#18181b"/>
+    <polygon points="360,70 430,108 430,340 360,340" fill="#52525b"/>
+    <polygon points="360,340 590,340 520,275 430,275" fill="#18181b" opacity=".32"/>
+    <rect x="180" y="114" width="44" height="140" fill="#e4e4e7"/>
+    <rect x="248" y="114" width="44" height="140" fill="#71717a"/>
+    <rect width="640" height="400" filter="url(#g)"/>
+  </svg>

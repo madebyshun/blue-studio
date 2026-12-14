@@ -1,20 +1,24 @@
-# Blue Studio (tryblue.studio)
+# Blew (tryblue.studio)
 
-> The Private Blue Room for Design, Art & Video — Powered by Venice.
-> Zero AI slop. Upfront cost quotes. Private by default.
+> A design assistant for Claude, ChatGPT, Codex and Cursor. Images and video run on Venice, with a price before each run.
 
-## Core Surfaces
-- `/` — Product overview & interactive showcase
-- `/studio` — Gallery-first creative workspace (Format × 16 Taste Presets, 1–4 variants, 1-click Use as reference, 3-step Video Director)
-- `/tools` — Blue Creative Kit: 100% client-side browser utilities (0 login, 0 uploads, 0 ads)
-- `/guide` — Practical studio guide
-- `/privacy` — Factual local storage and Venice processing documentation
-- `/SKILL.md` — Agent Design Skill for Claude, Cursor, Codex, and Antigravity
+## MCP for agents
+- `POST /api/v1/mcp` — a design assistant. Search real posts (`find_references`), draw posts with editable text (`create_post`, `revise_post`, `save_brand`), have a Venice text model write a post from one sentence of news (`draft_post`) or draft a brand identity (`draft_brand`), draw a brand board, logo, profile picture and X cover (`create_brand_kit`), search Venice’s live model catalog with prices (`find_models`), and make images and video with Venice after a quote (`create_image`, `edit_image`, `upscale_image`, `remove_background`, `create_video`, `approve_quote`, `check_creation`, `cancel_creation`). OAuth sign-in with registration or a client metadata document, trial credits.
+- `/mcp` — setup for Claude Code, Codex, Cursor, Claude and ChatGPT
+- `/post/<id>` — one real post on X, with notes on what to borrow. Pass the link to `find_references` as `post`.
+- `/kit` — a logo, profile picture and X cover drawn with your name
+- `/account` — files, credits, connected apps and keys
+- `/cli/blew.mjs` — command line, one file
+- `/skills/launch-post/SKILL.md`, `/skills/brand-kit/SKILL.md`, `/skills/product-photo/SKILL.md`, `/skills/launch-video/SKILL.md` — working methods
+- `/SKILL.md` — how an agent should use the tools
+
+## Pages
+- `/` — real posts to study
+- `/privacy` — what is stored, what goes to Venice, how to delete it
 
 ## Agent-Native APIs
 - `GET /api/v1/taste` — Returns all 5 Studio Formats and 16 Taste Presets with hex palettes and art-direction directives
 - `GET /api/v1/status` — Returns live Launch Gate readiness (Auth, Object Storage, Hybrid Web2/Base x402 Billing, Venice, MCP)
-- `POST /api/v1/mcp` — JSON-RPC 2.0 MCP endpoint (`tools/list`, `tools/call`) for `list_taste_presets`, `compose_taste_prompt`, and `get_studio_capabilities`
 
 ## 5 Creative Formats
 - `web` (Web & Landing · 16:9)

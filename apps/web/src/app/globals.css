@@ -18,7 +18,7 @@
 @media(min-width:961px){.project-nav{flex:0 0 auto;max-height:180px;min-height:42px}.sidebar>.nav-label{flex-shrink:0}.side-bottom{flex-shrink:0}.sidebar{padding-bottom:18px}}
 
 @media(max-width:700px){.topbar{gap:12px}.breadcrumb{flex:1;min-width:0;overflow:hidden}.breadcrumb>span{flex-shrink:0}.breadcrumb strong{flex:1;min-width:0}.top-actions{flex:0 0 auto}.top-actions .small-avatar{display:none}}
-/* Blue Studio: the same visual language as the landing, with room to work. */
+/* Blew: the same visual language as the landing, with room to work. */
 :root{--blue:#285de9;--ink:#243b5c;--muted:#7586a1;--sidebar:#f5f7fc;--canvas:#f7f9fd}.hero{border-radius:16px;background:linear-gradient(110deg,#f0f5ff,#f0f7ff 55%,#e5f1fc);border:1px solid #e6edfa;min-height:375px}.hero h1{font-weight:600!important;letter-spacing:-2.3px!important;font-size:46px;line-height:1.17}.hero h1 em{color:#376fe8}.hero p{color:#7c90ad;line-height:1.85;margin-top:20px}.dashboard{max-width:1550px}.project-cover{border-radius:11px}.project-card-title strong{font:600 16px/1.5 'Manrope';letter-spacing:-.4px;color:#486489}.project-cover>img{transition:transform .6s}.project-card:hover .project-cover>img{transform:scale(1.04)}.project-card>p{font-size:13px}.section-heading h2{font:600 18px 'Manrope';letter-spacing:-.5px}.section-heading>span{font-size:13px}.project-nav button{font-size:13px;padding:11px 13px}.project-workspace{background:#fff}.project-toolbar{padding-top:27px;padding-bottom:25px}.project-title{font-weight:600;font-family:'Manrope';letter-spacing:-.9px;color:#334f74}.workspace-tabs{border-bottom:1px solid #e5ebf5}.workspace-tabs button{font-size:14px;color:#8c9cb4}.workspace-tabs button.active{color:#336bd9}.canvas-area{background:#f8faff}.large-preview{border:1px solid #e2eaf5;box-shadow:0 4px 14px #173b7003;border-radius:12px;background:#eaf2fc}.large-preview>img{max-height:560px}.large-preview>video{width:100%;max-height:560px;background:#e8f1fb}.canvas-heading h2{font-size:25px;font-weight:600;letter-spacing:-.8px;color:#365278}.direction-card{border:1px solid #e3eaf5;border-radius:9px;background:#fff;overflow:hidden;box-shadow:none}.direction-card>strong{font-family:'Manrope';font-size:14px;color:#5d799f;font-weight:600}.direction-card>p{font-size:13px;line-height:1.8;color:#8a9cb8}.direction-mini{opacity:.9}.asset-tile{border-radius:11px;border-color:#e3ebf6}.asset-tile strong{font-family:'Manrope';font-weight:600;font-size:14px}.inspector{background:#fff;border-left:1px solid #e6ecf5}.inspector-top{color:#5476a7;background:#fff;min-height:65px}.message{padding:0 4px 7px}.message>span{font-size:12px;letter-spacing:0;color:#6583af}.message.user .message-copy{background:#f0f5fe;border:1px solid #e5edf9;border-radius:10px;padding:13px 15px;color:#59749a}.message-copy{font-size:15px;line-height:1.85;color:#758ba8}.message-copy h1,.message-copy h2,.message-copy h3{color:#4b6893;font-size:17px}.message-copy strong{font-weight:600;color:#5b77a1}.composer{border:1px solid #dce7f7;border-radius:12px;box-shadow:0 4px 18px #1c4c8b05}.composer textarea{font-size:15px;line-height:1.7;color:#4e6b94;min-height:100px}.composer textarea::placeholder{color:#9aabc3}.composer-actions{gap:5px}.composer-actions button.active{background:#eaf1ff;color:#4b79c8}.composer-bottom select{font-size:12px;max-width:220px}.send-button{border-radius:8px;background:#376ce0}.composer-note{color:#9baac1;font-size:11px;line-height:1.8}.asset-details{border-top:1px solid #e8edf6}.studio-site-link{display:block;font-size:12px;color:#8c9eb9;padding:12px 14px}.studio-site-link:hover{color:#2f64d5}.shot-card{border-radius:12px;border-color:#e2eaf6;background:#fff}.shot-content>input{font-family:'Manrope';font-weight:600;color:#58769f}.shot-content input,.shot-content textarea{color:#7b91b0}.shot-content label{color:#9aabc3;font-size:12px}.shot-image{background:#e5f0fc}.film-export{background:#edf4ff;border:1px solid #e1eafa;border-radius:11px}.film-export strong{font-family:'Manrope';font-weight:600;color:#53729e}.brief-editor h2{font-family:'Manrope';letter-spacing:-1px;font-weight:600;color:#45658e}.brief-editor label{font-size:14px}.primary{background:#2b62e8;border-radius:9px}.secondary{border-radius:9px}.modal h2{font-family:'Manrope';font-weight:600;letter-spacing:-1.3px}.modal{box-shadow:0 25px 100px #0c2d6730}.budget-card{background:#edf3ff;border-color:#e1eafa}.budget-card small{font-size:11px}.topbar .connection{font-size:12px}.messages{padding-top:21px}.inspector .chat-welcome h3{font-family:'Manrope';font-weight:600;font-size:19px;color:#617ea5;line-height:1.5}.chat-welcome>p{font-size:15px;line-height:1.9}.chat-welcome>button{font-size:13px;line-height:1.7;text-align:left}.sidebar{padding-bottom:15px}.profile small{font-size:11px}.project-card:focus-visible{outline-offset:4px}
 @media(min-width:1450px){.hero h1{font-size:51px}.hero{min-height:410px}}
 @media(max-width:1200px){.hero h1{font-size:39px}.hero{min-height:355px}.hero p{font-size:15px}.project-title{width:360px}.composer-bottom select{max-width:170px}}
@@ -35,7 +35,7 @@
 @media(max-width:700px){.hero{min-height:0;gap:0}.hero h1{font-size:35px}.hero p{font-size:16px}}
 
 
-/* Blue Studio — workspace base styles */
+/* Blew — workspace base styles */
 :root{--blue:#0047ff;--blue-hover:#0038cc;--blue-soft:#eef3ff;--blue-line:#d6e2ff;--ink:#0f172a;--muted:#52637d;--canvas:#f7f9fc;--sidebar:#f4f6fb}
 .wordmark{color:#0047ff}
 .primary,.new-project.side{background:var(--blue);border-color:#003ee0}.primary:hover,.new-project.side:hover{background:var(--blue-hover)}
@@ -123,7 +123,7 @@
 .launch-gate-links a{color:#0047ff;font-weight:600;font-size:12px}
 
 
-/* Blue Studio v2 — Razor-sharp Neutral + Cobalt Chrome (zero pastel wash) */
+/* Blew v2 — Razor-sharp Neutral + Cobalt Chrome (zero pastel wash) */
 :root{
   --blue:#0047ff;
   --blue-hover:#0038cc;
@@ -247,3 +247,28 @@ body{background:var(--canvas);color:var(--ink)}
 .chat-actions button:focus-visible{outline:2px solid #0047ff;outline-offset:2px}
 .chat-actions button:disabled{opacity:.5;cursor:not-allowed}
 .chat-actions small{color:#64748b;font-size:11px}
+
+/* Collapsible advanced system status inside Settings modal */
+.launch-gates-box summary{cursor:pointer;font-weight:600;color:#334155;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.launch-gates-box summary::-webkit-details-marker{display:none}
+.launch-gates-box summary::after{content:'+';font-size:15px;color:#64748b}
+.launch-gates-box[open] summary{margin-bottom:10px}
+.launch-gates-box[open] summary::after{content:'–'}
+
+/* Responsive Studio shell: readable horizontal nav bar instead of blank font-size:0 rail */
+@media(max-width:960px){
+  .app-shell{flex-direction:column}
+  .sidebar{position:static;width:100%;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px;gap:10px;overflow:visible}
+  .sidebar .wordmark{padding:0;justify-content:flex-start}
+  .sidebar .wordmark>span{display:inline-flex;flex-direction:column}
+  .sidebar .wordmark small{display:none}
+  .sidebar .new-project.side{height:auto;font-size:13px;padding:8px 12px;margin:0;width:fit-content}
+  .sidebar nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .sidebar nav button,.sidebar .side-nav-link{font-size:13px;padding:8px 12px;white-space:nowrap;flex-shrink:0;justify-content:flex-start}
+  .sidebar .nav-tag,.sidebar .nav-label,.sidebar .project-nav,.sidebar .side-bottom{display:none}
+  .main{margin-left:0;width:100%}
+}
+@media(max-width:700px){
+  .sidebar nav button,.sidebar .side-nav-link,.sidebar .new-project.side{font-size:13px}
+  .inspector{inset:12px!important}
+}

@@ -25,7 +25,7 @@ export function getAuthStatus(env:NodeJS.ProcessEnv=process.env):AuthStatus{
 }
 
 /**
- * Generates a prefixed Blue Studio Agent API key (`bsk_live_...`) and its SHA-256 hash.
+ * Generates a prefixed Blew Agent API key (`bsk_live_...`) and its SHA-256 hash.
  * Only the hash is persisted; the plaintext token is returned once at creation.
  */
 export function createApiKey(prefix:'bsk_live'|'bsk_test'='bsk_live'){
