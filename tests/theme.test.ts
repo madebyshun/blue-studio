@@ -57,3 +57,15 @@ test('Create drops a late price, asks again before deleting, and keeps filters i
   assert.match(nav,/Skip to content/);
   for(const f of ['apps/web/src/app/error.tsx','apps/web/src/app/models/loading.tsx','apps/web/src/app/create/loading.tsx'])assert.ok(fs.existsSync(f),f);
 });
+
+test('the older pages redirect to their successors, and nothing public names them or an unchosen address',()=>{
+  const config=fs.readFileSync('apps/web/next.config.ts','utf8');
+  for(const [from,to] of [['/agents','/mcp'],['/tools','/kit'],['/guide','/docs']])assert.ok(config.includes(`['${from}','${to}']`),from);
+  assert.match(config,/permanent:false/);
+  for(const f of ['apps/web/src/app/api/v1/status/route.ts','apps/web/src/app/api/v1/taste/route.ts','packages/agents/mcp.ts','packages/domain/brand.ts','apps/web/public/llms.txt','apps/web/src/components/Studio.tsx']){
+    const text=fs.readFileSync(f,'utf8');
+    assert.doesNotMatch(text,/tryblue\.studio/,f);assert.doesNotMatch(text,/['"]\/(tools|guide)['"]/,f);
+  }
+  // The pages themselves are kept, so removing a redirect brings one back.
+  for(const p of ['agents','tools','guide','studio'])assert.ok(fs.existsSync(`apps/web/src/app/${p}/page.tsx`),p);
+});

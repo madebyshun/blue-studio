@@ -43,7 +43,7 @@ function describe(c:Composition){
 }
 const exploreInput=z.strictObject({brief,locks,notes:z.string().max(700).default(''),seed:z.number().int().min(0).max(1000000).default(0)});
 const agencyRequest=agencyInput.extend({inline:z.boolean().optional(),locks,liveResearch:z.boolean().optional()});
-// Earlier tools stay callable for /agents and saved handoffs, but agents only discover toolsFor().
+// Earlier tools stay callable for saved handoffs, but agents only discover toolsFor(). The /agents page that used them now redirects to /mcp.
 function rpc(id:unknown,result:unknown){
   return Response.json({jsonrpc:'2.0',id:id??null,result},{headers:{'Cache-Control':'no-store'}});
 }
@@ -122,7 +122,7 @@ export async function dispatch(req:Request,context?:Context){
       const proofs=inline?await imageBlocks(ranked.map(r=>({...input.brief,composition:r.idea}))):[];
       const defaults=simple?.success?['headline','detail','audience','cta','alternative','reference'].filter(k=>!(k in args)):[];
       const result={...plan,ranked,recommended:ranked[0].index,exploration,scan,defaults,
-        handoff,outputs:services[input.role],instructions:'Show layout previews first. To inspect a chosen layout, call its proof tool arguments. Save handoff as campaign.json and import in /agents. Review defaults and library imagery before production.',
+        handoff,outputs:services[input.role],instructions:'Show layout previews first. To inspect a chosen layout, call its proof tool arguments. Save handoff as campaign.json. Review defaults and library imagery before production.',
         order:{name:'prepare_campaign_order',arguments:chosen},nextRelease:{name:'plan_next_release',arguments:chosen}};
       return rpc(id,{structuredContent:{brand:chosen.brand,review:plan.review.status,defaults,proof:ranked[0].proof},
         content:[{type:'text',text:JSON.stringify(result)},...proofs]});
@@ -203,7 +203,7 @@ export async function dispatch(req:Request,context?:Context){
       return rpc(id,{content:[{type:'text',text:compiled}]});
     }
     if(name==='get_studio_capabilities'){
-      return rpc(id,{content:[{type:'text',text:JSON.stringify({studio:'Blew',domain:'tryblue.studio',formats:STUDIO_FORMATS.map(f=>f.id),tastePresetCount:TASTE_PRESETS.length,livePayments:false,primaryWorkflow:toolsFor(context).map(t=>t.name),imageViews:['wide','square','story'],endpoints:{setup:'/mcp',create:'/create',models:'/models',posts:'/inspiration',kit:'/kit',preview:'/agents',testnetPack:'/api/v1/pack',taste:'/api/v1/taste',status:'/api/v1/status',tools:'/tools',llms:'/llms.txt',skill:'/SKILL.md'}},null,2)}]});
+      return rpc(id,{content:[{type:'text',text:JSON.stringify({studio:'Blew',formats:STUDIO_FORMATS.map(f=>f.id),tastePresetCount:TASTE_PRESETS.length,livePayments:false,primaryWorkflow:toolsFor(context).map(t=>t.name),imageViews:['wide','square','story'],endpoints:{setup:'/mcp',create:'/create',models:'/models',posts:'/inspiration',kit:'/kit',docs:'/docs',testnetPack:'/api/v1/pack',taste:'/api/v1/taste',status:'/api/v1/status',llms:'/llms.txt',skill:'/SKILL.md'}},null,2)}]});
     }
     return rpcError(id,-32601,`Unknown tool: ${String(name)}`);
   }

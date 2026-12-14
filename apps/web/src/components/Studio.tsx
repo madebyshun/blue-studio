@@ -348,7 +348,7 @@ export default function Studio(){
           <button className={!id&&homeTab==='Templates'?'nav-active':''} onClick={()=>selectProject(null,'Canvas','Templates')}>Templates<span className="nav-tag">3</span></button>
           <button onClick={()=>project?changeTab('Assets'):notify('Open a project to explore its assets.')}>Asset library</button>
           <button onClick={()=>project?changeTab('Storyboard'):notify('Open a project to open Video Director.')}>Video Director</button>
-          <a className="side-nav-link" href="/tools">Free Creative Kit<span className="nav-tag">6</span></a>
+          <a className="side-nav-link" href="/kit">Brand kit</a>
         </nav>
         <div className="nav-label projects-label">YOUR PROJECTS<button title="Create project" onClick={()=>setModal('create')}><span className="glyph" aria-hidden="true">+</span></button></div>
         <div className="project-nav">
@@ -402,7 +402,7 @@ export default function Studio(){
                 </div>
                 <div className="studio-command-links">
                   {state.demoAvailable&&<button className="secondary" onClick={demo} disabled={busy}>Explore launch demo</button>}
-                  <a className="secondary" href="/tools">Free Creative Kit</a>
+                  <a className="secondary" href="/kit">Brand kit</a>
                 </div>
               </div>
 
@@ -470,7 +470,7 @@ export default function Studio(){
                 ))}
               </div>
             </section>
-            <footer className="dashboard-footer"><Bloom size={16}/> Your private blue room for design, art, and motion.<span>Blew · tryblue.studio</span></footer>
+            <footer className="dashboard-footer"><Bloom size={16}/> Your private blue room for design, art, and motion.<span>Blew</span></footer>
           </div>
         ):(
           <div className="project-workspace">
@@ -917,7 +917,7 @@ export default function Studio(){
                   <strong>${usd(state.budgetMicros)}</strong>
                   <p>${usd(state.protectedMicros)} protected across queued, completed, and uncertain jobs.</p>
                 </div>
-                <div className="privacy-note"><span className="glyph" aria-hidden="true">✓</span><p>Local-only alpha at tryblue.studio preview. No public gallery, no telemetry, and Venice model privacy is displayed per request.</p></div>
+                <div className="privacy-note"><span className="glyph" aria-hidden="true">✓</span><p>Local-only alpha. No public gallery, no telemetry, and Venice model privacy is displayed per request.</p></div>
                 <details className="launch-gates-box">
                   <summary>Advanced · System status &amp; API endpoints</summary>
                   <ul>
@@ -927,7 +927,7 @@ export default function Studio(){
                     <li><span>Agent-Native (/llms.txt, /SKILL.md, /api/v1/mcp)</span><em className="gate-ok">Live</em></li>
                   </ul>
                   <div className="launch-gate-links">
-                    <a href="/tools">Open /tools</a>
+                    <a href="/kit">Open the brand kit</a>
                     <a href="/api/v1/status" target="_blank" rel="noreferrer">/api/v1/status</a>
                     <a href="/llms.txt" target="_blank" rel="noreferrer">/llms.txt</a>
                     <a href="/SKILL.md" target="_blank" rel="noreferrer">/SKILL.md</a>

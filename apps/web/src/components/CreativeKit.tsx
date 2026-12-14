@@ -48,7 +48,7 @@ export default function CreativeKit(){
   const [ogTheme,setOgTheme]=useState<'cobalt'|'swiss'|'obsidian'|'sand'>('cobalt');
   const [ogEyebrow,setOgEyebrow]=useState('BLEW · PRIVATE CREATIVE SPACE');
   const [ogTitle,setOgTitle]=useState('Your quiet room to design with taste.');
-  const [ogFoot,setOgFoot]=useState('tryblue.studio');
+  const [ogFoot,setOgFoot]=useState('yourbrand.com');
   const ogCanvasRef=useRef<HTMLCanvasElement>(null);
 
   // Tool 5: Video First / Last Frame Extractor

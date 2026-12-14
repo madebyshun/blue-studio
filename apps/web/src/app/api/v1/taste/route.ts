@@ -7,7 +7,6 @@ export async function GET(){
   return NextResponse.json(
     {
       studio:'Blew',
-      domain:'tryblue.studio',
       formats:STUDIO_FORMATS,
       tastePresets:TASTE_PRESETS,
       mcpEndpoint:'/api/v1/mcp',

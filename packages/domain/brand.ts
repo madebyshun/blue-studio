@@ -1,6 +1,5 @@
 export const BRAND = {
   name: 'Blew',
-  domain: 'tryblue.studio',
   wordmark: 'blew*',
   tagline: 'Your private blue room for design, art & motion.',
   palette: {

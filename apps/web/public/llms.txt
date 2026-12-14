@@ -1,4 +1,4 @@
-# Blew (tryblue.studio)
+# Blew
 
 > A design assistant for Claude, ChatGPT, Codex and Cursor. Images and video run on Venice, with a price before each run.
 
