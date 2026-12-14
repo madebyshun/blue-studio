@@ -12,6 +12,7 @@ export default function Privacy(){
     <section>
       <h2>Your account</h2>
       <p>We store your email, the apps you connected, your credit use, and the posts, photos, images and videos you make. Sign-in codes, tokens and keys are stored only as hashes.</p>
+      <p>While Blew is opening in small groups, a new account joins a list. We send one email to say your credits are ready, and no newsletter.</p>
       <p>Your files are never published or shown to anyone else. File links we give your assistant stop working after 15 minutes. If you ask for a longer one, it lasts at most 24 hours, and deleting the file ends it at once. Your assistant’s own data policy covers the chat.</p>
     </section>
     <section>
@@ -26,7 +27,12 @@ export default function Privacy(){
     </section>
     <section>
       <h2>Real posts on the home page</h2>
-      <p>The pictures belong to the people who posted them. Your browser loads them straight from X, so X can see your IP address. A clip plays in X’s own player, and only after you press play. We ask X not to use the visit for personalization. We keep links and our own notes, not copies.</p>
+      <p>The pictures belong to the people who posted them. Your browser loads them straight from X, so X can see your IP address. A clip plays in X’s own player, and only after you press play. We ask X not to use the visit for personalization. We keep links and our own notes, not copies. <Link href="/about-posts">About the posts</Link> says how to have one taken down.</p>
+    </section>
+    <section>
+      <h2>Counting visits</h2>
+      <p>Blew counts how many times a few steps happen each day: opening the site, the wall or a post, saving a graphic, asking Venice to write, asking for a sign-in code, a new account, and an approved picture. Each is one number per day. No cookie, address, account or page is kept with it, so it cannot say who did what.</p>
+      <p>A mark in your browser’s session storage keeps a reload from counting twice; it never leaves your browser. Browsers that send Do Not Track or Global Privacy Control are not counted. Blew uses no outside analytics.</p>
     </section>
     <section>
       <h2>What you make in your browser</h2>

@@ -4,7 +4,7 @@
 !.env.example
 node_modules/
 .next/
-output/
+/output/
 
 .bluebloom/
 *.tsbuildinfo
@@ -13,12 +13,12 @@ apps/web/.next/
 .claude/settings.local.json
 
 # Internal, not published
-drafts/
+/drafts/
 docs/05-growth.md
 docs/06-business-and-brand.md
 backlog.csv
-docs/
-research/
+/docs/
+/research/
 
 apps/web/.next-edition/
 apps/web/.next-agents/
@@ -34,3 +34,6 @@ apps/web/.next-brief92/
 apps/web/.next-redesign93/
 apps/web/.next-id94/
 apps/web/.next-id95/
+
+# Vercel project link (ids only), made by the Vercel CLI
+.vercel

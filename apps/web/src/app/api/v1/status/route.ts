@@ -20,7 +20,7 @@ export async function GET(){
       studio:'Blew',
       environment:auth.productionReady&&storage.productionReady?'production':'local-alpha',
       // Counts of finished calls on this server. No account, prompt or file is in them.
-      venice:{configured:veniceConfigured,budgetCeilingUsd:budgetMicros()/1e6,usage:usageTotals(store())},
+      venice:{configured:veniceConfigured,budgetCeilingUsd:budgetMicros()/1e6,usage:await usageTotals(store())},
       gates:{
         auth,
         storage,

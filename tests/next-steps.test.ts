@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {DatabaseSync} from 'node:sqlite';
 import {Accounts,isMetadataClient} from '../packages/platform/accounts';
 import {resolveClient} from '../packages/platform/client-metadata';
 import {fetchPublicJson,signAssetAccess,verifyAssetAccess} from '../packages/platform/storage';
@@ -13,6 +12,8 @@ import {PROMPTS,promptFor} from '../packages/agents/prompts';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'blew-next-test-'));
 process.env.BLUE_STUDIO_DATA_DIR=dir;
+// Imported after the data folder is set, so nothing here can reach the real one.
+const {memoryDb}=await import('../packages/storage/sql');
 process.env.BLUE_STUDIO_AUTH_SECRET='t'.repeat(40);
 test.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
 // Loaded after the data folder is set, so tests never open a real workspace.
@@ -22,47 +23,47 @@ const {callTool,toolsFor}=await import('../packages/agents/tools');
 const {dispatch}=await import('../packages/agents/mcp');
 
 const account={id:'acct1',email:'a@example.com',created:0,creditMicros:1_000_000};
-function ready(){
+async function ready(){
   const db=new Store(':memory:'),c={account,scopes:['design','generate'],origin:'http://localhost:3107',db};
-  const p=creative.workspace(c),start=()=>db.approve(db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000).id,account.id);
+  const p=await creative.workspace(c),start=async ()=>db.approve((await db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000)).id,account.id);
   return {db,c,start};
 }
-const said=async(r:Promise<unknown>)=>{const v=await r as {content:{text:string}[];isError?:true};return {error:!!v.isError,text:v.content[0].text,data:v.isError?undefined:JSON.parse(v.content[0].text)};};
+const said=async(r:unknown)=>{const v=await r as {content:{text:string}[];isError?:true};return {error:!!v.isError,text:v.content[0].text,data:v.isError?undefined:JSON.parse(v.content[0].text)};};
 
 test('a creation that has not started can be cancelled, and its credits come back',async()=>{
-  const {db,c,start}=ready(),job=start();
-  assert.equal(creative.creditsLeft(c),98);
-  const r=await said(callTool('cancel_creation',{creation_id:job.id},c));
+  const {db,c,start}=await ready(),job=await start();
+  assert.equal(await creative.creditsLeft(c),98);
+  const r=await said(await callTool('cancel_creation',{creation_id:job.id},c));
   assert.equal(r.data.state,'cancelled');assert.equal(r.data.credits_returned,2);assert.equal(r.data.credits_left,100);
-  assert.equal(db.job(job.id).state,'failed');assert.equal(db.spentMicros(account.id),0);
-  assert.equal(db.claim(),null,'a cancelled job is never picked up');
+  assert.equal((await db.job(job.id)).state,'failed');assert.equal(await db.spentMicros(account.id),0);
+  assert.equal(await db.claim(),null,'a cancelled job is never picked up');
   // Asking again is harmless and gives nothing back twice.
-  const again=await said(callTool('cancel_creation',{creation_id:job.id},c));
+  const again=await said(await callTool('cancel_creation',{creation_id:job.id},c));
   assert.equal(again.data.state,'stopped');assert.equal(again.data.credits_returned,0);
-  const seen=await said(callTool('check_creation',{creation_id:job.id,wait_seconds:0},c));
+  const seen=await said(await callTool('check_creation',{creation_id:job.id,wait_seconds:0},c));
   assert.equal(seen.data.state,'failed');assert.match(seen.data.reason,/Cancelled/);
 });
 
 test('work Venice already has cannot be cancelled, and the reserve stays',async()=>{
-  const {db,c,start}=ready(),job=start();
-  assert.equal(db.claim()!.id,job.id);
-  const late=await said(callTool('cancel_creation',{creation_id:job.id},c));
+  const {db,c,start}=await ready(),job=await start();
+  assert.equal((await db.claim())!.id,job.id);
+  const late=await said(await callTool('cancel_creation',{creation_id:job.id},c));
   assert.equal(late.error,true);assert.match(late.text,/Too late to cancel/);
-  assert.equal(db.job(job.id).state,'submitting');assert.equal(db.spentMicros(account.id),20_000);
-  db.updateJob(job.id,'ready',{result:'x'});
-  assert.match((await said(callTool('cancel_creation',{creation_id:job.id},c))).text,/already finished/);
-  assert.equal(db.spentMicros(account.id),20_000);
+  assert.equal((await db.job(job.id)).state,'submitting');assert.equal(await db.spentMicros(account.id),20_000);
+  await db.updateJob(job.id,'ready',{result:'x'});
+  assert.match((await said(await callTool('cancel_creation',{creation_id:job.id},c))).text,/already finished/);
+  assert.equal(await db.spentMicros(account.id),20_000);
 });
 
 test('nobody cancels a creation of another account',async()=>{
-  const {db,c,start}=ready(),job=start(),other={...c,account:{...account,id:'acct2'}};
-  assert.match((await said(callTool('cancel_creation',{creation_id:job.id},other))).text,/No creation with that id/);
-  assert.throws(()=>db.cancel(job.id,'acct2'));
-  assert.equal(db.job(job.id).state,'queued');
+  const {db,c,start}=await ready(),job=await start(),other={...c,account:{...account,id:'acct2'}};
+  assert.match((await said(await callTool('cancel_creation',{creation_id:job.id},other))).text,/No creation with that id/);
+  await assert.rejects(()=>db.cancel(job.id,'acct2'));
+  assert.equal((await db.job(job.id)).state,'queued');
 });
 
-test('file links last fifteen minutes unless asked, and never more than a day',()=>{
-  const {c}=ready(),a={id:'a'.repeat(32),filename:'a'.repeat(32)+'.png'},now=Math.floor(Date.now()/1000);
+test('file links last fifteen minutes unless asked, and never more than a day',async ()=>{
+  const {c}=await ready(),a={id:'a'.repeat(32),filename:'a'.repeat(32)+'.png'},now=Math.floor(Date.now()/1000);
   const exp=(link:string)=>Number(new URL(link).searchParams.get('exp'))-now;
   assert.ok(Math.abs(exp(creative.mediaLink(c,a))-900)<=2);
   assert.ok(Math.abs(exp(creative.mediaLink({...c,linkSeconds:7200},a))-7200)<=2);
@@ -77,20 +78,20 @@ test('file links last fifteen minutes unless asked, and never more than a day',(
 });
 
 test('list_creations says how long its links last',async()=>{
-  const {c}=ready(),a=await creative.saveFile(c,'<svg xmlns="http://www.w3.org/2000/svg"/>',{ext:'svg',label:'One',prompt:'{}',model:'layout'});
-  const r=await said(callTool('list_creations',{link_minutes:120},c));
+  const {c}=await ready(),a=await creative.saveFile(c,'<svg xmlns="http://www.w3.org/2000/svg"/>',{ext:'svg',label:'One',prompt:'{}',model:'layout'});
+  const r=await said(await callTool('list_creations',{link_minutes:120},c));
   assert.equal(r.data.links_valid_for_minutes,120);assert.equal(r.data.files[0].id,a.id);
   const left=Number(new URL(r.data.files[0].link).searchParams.get('exp'))-Math.floor(Date.now()/1000);
   assert.ok(Math.abs(left-7200)<=2);
 });
 
 test('approve_quote can wait and return the outcome in the same reply',async()=>{
-  const {db,c}=ready(),p=creative.workspace(c),q=db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000);
+  const {db,c}=await ready(),p=await creative.workspace(c),q=await db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000);
   // The worker fails it while the tool waits; the reply already holds the outcome.
-  setTimeout(()=>{const j=db.claim()!;db.updateJob(j.id,'failed',{error:'Venice rejected this request (400).'});db.release(j.id);},150);
-  const r=await said(callTool('approve_quote',{quote_id:q.id,wait_seconds:5},c));
+  setTimeout(async ()=>{const j=(await db.claim())!;await db.updateJob(j.id,'failed',{error:'Venice rejected this request (400).'});await db.release(j.id);},150);
+  const r=await said(await callTool('approve_quote',{quote_id:q.id,wait_seconds:5},c));
   assert.equal(r.data.state,'failed');assert.match(r.data.reason,/rejected/);assert.equal(r.data.credits_left,100);
-  const plain=db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000),s=await said(callTool('approve_quote',{quote_id:plain.id},c));
+  const plain=await db.quote(account.id,p.id,'image','m',{prompt:'x'},20_000),s=await said(await callTool('approve_quote',{quote_id:plain.id},c));
   assert.equal(s.data.state,'running');assert.ok(s.data.creation_id);
 });
 
@@ -108,7 +109,7 @@ test('seed and avoid reach Venice only when given',()=>{
 
 const APP='https://app.example.com/oauth/client.json',BACK='https://app.example.com/callback',RESOURCE='http://localhost:3107/api/v1/mcp';
 const DOC={client_id:APP,client_name:'Example App',redirect_uris:[BACK,'http://127.0.0.1/callback'],token_endpoint_auth_method:'none'};
-const accountsAt=()=>{let now=Date.UTC(2026,11,14);const a=new Accounts(new DatabaseSync(':memory:'),()=>now);return {a,wait:(ms:number)=>{now+=ms;}};};
+const accountsAt=()=>{let now=Date.UTC(2026,11,14);const a=new Accounts(memoryDb(),()=>now);return {a,wait:(ms:number)=>{now+=ms;}};};
 
 test('a client id is a metadata address only when it is a plain https address with a path',()=>{
   for(const ok of [APP,'https://claude.ai/oauth/client-metadata','https://x.dev/a?v=1'])assert.equal(isMetadataClient(ok),true,ok);
@@ -123,13 +124,13 @@ test('an app signs in with its own metadata document, with no registration',asyn
   await resolveClient(a,APP,read);assert.equal(reads,1,'kept for an hour');
   wait(61*60_000);await resolveClient(a,APP,read);assert.equal(reads,2,'read again after an hour');
   // The whole sign-in works with the address as client id.
-  const {id,code:login}=a.startLogin('a@example.com'),{account}=a.finishLogin(id,login);
+  const {id,code:login}=await a.startLogin('a@example.com'),{account}=await a.finishLogin(id,login);
   const verifier='v'.repeat(50),challenge=createHash('sha256').update(verifier).digest('base64url');
-  const code=a.authorize(account.id,{client:APP,redirect:'http://127.0.0.1:51234/callback',challenge,resource:RESOURCE,scopes:['design']});
-  const t=a.exchange({code,client:APP,redirect:'http://127.0.0.1:51234/callback',verifier,resource:RESOURCE});
-  assert.equal(a.verify(t.access_token,RESOURCE)!.account.id,account.id);
-  assert.equal(a.connections(account.id)[0].name,'Example App');
-  assert.throws(()=>a.authorize(account.id,{client:APP,redirect:'https://evil.example.com/callback',challenge,resource:RESOURCE,scopes:['design']}),/can’t be approved/);
+  const code=await a.authorize(account.id,{client:APP,redirect:'http://127.0.0.1:51234/callback',challenge,resource:RESOURCE,scopes:['design']});
+  const t=await a.exchange({code,client:APP,redirect:'http://127.0.0.1:51234/callback',verifier,resource:RESOURCE});
+  assert.equal((await a.verify(t.access_token,RESOURCE))!.account.id,account.id);
+  assert.equal((await a.connections(account.id))[0].name,'Example App');
+  await assert.rejects(()=>a.authorize(account.id,{client:APP,redirect:'https://evil.example.com/callback',challenge,resource:RESOURCE,scopes:['design']}),/can’t be approved/);
   // If the address stops answering, the last good copy still works; a changed document replaces it.
   wait(61*60_000);
   assert.equal((await resolveClient(a,APP,async()=>{throw new Error('down');}))!.name,'Example App');
@@ -145,9 +146,9 @@ test('a metadata document that does not check out is refused',async()=>{
   await refused({...DOC,token_endpoint_auth_method:'client_secret_post'});
   await refused({...DOC,client_secret:'x'});
   await refused('not an object');await refused(null);await refused([DOC]);
-  assert.equal(a.client(APP),undefined,'nothing was kept');
+  assert.equal(await a.client(APP),undefined,'nothing was kept');
   // A registered id is looked up and never fetched.
-  const reg=a.register({client_name:'Old way',redirect_uris:[BACK]});
+  const reg=await a.register({client_name:'Old way',redirect_uris:[BACK]});
   assert.equal((await resolveClient(a,reg.id,async()=>{throw new Error('must not fetch');}))!.name,'Old way');
   assert.equal(await resolveClient(a,'bsc_unknown',async()=>{throw new Error('must not fetch');}),undefined);
   // The name falls back to the host, and control characters are dropped.

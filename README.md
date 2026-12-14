@@ -98,11 +98,43 @@ Type `/mcp` in a session and sign in. `/mcp` in the app has setup for the other 
 
 ### Putting it on a public address
 
-Not done yet. It needs one long-running server with a persistent disk, because the database and media are local files and the worker runs beside the web app. Serverless hosts won't work as it stands.
+Two ways. One long-running server with a persistent disk (the `Dockerfile`, tried on Railway): the database and the files live on the disk, and the worker runs inside the site. Or Vercel, with Postgres and a Blob store in place of the disk (see “On Vercel” below).
 
-1. Set `BLUE_STUDIO_SITE_URL` to the https origin, plus `BLUE_STUDIO_RESEND_KEY` and `BLUE_STUDIO_MAIL_FROM`.
-2. Put `BLUE_STUDIO_DATA_DIR` on the persistent disk and back it up.
-3. Install FFmpeg and a Helvetica-compatible font such as Liberation Sans.
-4. `npm run build`, then `npm run serve` behind a TLS proxy that forwards to port 3107.
+The `Dockerfile` builds that server: Node 22, FFmpeg, Liberation Sans, the built site and the worker, listening on port 3107 (or the `PORT` the host gives) with data in `/data`. It has not been built or run yet, because Docker is not installed on the machine it was written on.
+
+1. Build with the public address, which is written into the prebuilt pages: `docker build --build-arg BLUE_STUDIO_SITE_URL=https://your-address -t blew .`
+2. Mount a persistent disk at `/data` and back it up. It holds the database, the media and the key that signs file links.
+3. Give the running server its settings: `BLUE_STUDIO_SITE_URL` (the same https address), `VENICE_API_KEY` and the model names from `.env.example`, `BLUE_STUDIO_RESEND_KEY`, `BLUE_STUDIO_MAIL_FROM`, `BLUE_STUDIO_CONTACT_EMAIL` and `BLUE_STUDIO_OPERATOR_EMAIL`. Sign-in stays closed on a public address until the two mail settings are there.
+4. Put it behind the host's TLS proxy, forwarding to port 3107.
+
+Without Docker: install FFmpeg and Liberation Sans, set `BLUE_STUDIO_HOST=0.0.0.0`, then `npm run build` and `npm run serve`.
+
+**On Railway.** `.railway/railway.ts` describes the whole setup: one service named `blew` built from the `Dockerfile`, one disk named `blew-data` at `/data` with a daily backup, one copy, never put to sleep. It holds no keys and never touches the variables you type into Railway. None of this has been run against a Railway account yet.
+
+1. Install the Railway CLI, then `railway login`, create an empty project with `railway init`, and run `railway config plan`. It lists what would be created. `railway config apply` creates it after you confirm.
+2. In Railway, open the `blew` service and give it an address: a generated one or your own domain.
+3. Add the variables from step 3 above, with `BLUE_STUDIO_SITE_URL` set to that https address, and `BLUE_STUDIO_EARLY_ACCESS=on` to open with a list. Railway hands `BLUE_STUDIO_SITE_URL` to the build by itself.
+4. Deploy with `railway up --service blew` from this folder, or connect the GitHub repository to the service in Railway. `railway up` sends the folder without `.env.local`, the local database or anything in `.gitignore` and `.railwayignore`.
+5. Change `BLUE_STUDIO_SITE_URL` later and the site must be deployed again, because the address is built into the pages.
+
+Each deploy takes the site down for a short moment, because the disk can only be attached to one copy at a time. To run a command on the server, such as the waiting list: `railway ssh --service blew`, then `sh scripts/server-run.sh npm run waitlist`. The wrapper runs it as the site's own user so the files on the disk stay readable.
+
+**On Vercel.** Blew keeps its data in Postgres and its files in a media store, so it also runs where there is no disk. `vercel.json` describes it: the site as Vercel Functions, and the worker as one Vercel Daemon built from `Dockerfile.worker`. This has not been deployed to Vercel yet.
+
+1. Create a Vercel project from the repository, with the repository root as its root directory.
+2. Add a Neon Postgres database to the project (Storage, then Neon). It sets `DATABASE_URL`. The tables are made on the first request.
+3. Add a private Blob store (Storage, then Blob, access private). It sets `BLOB_READ_WRITE_TOKEN`.
+4. Add the variables from the list above, plus `BLUE_STUDIO_AUTH_SECRET`: 32 or more random characters. On Vercel it is required, because there is no disk to keep a key file on.
+5. Deploy to production. Daemons only run in production, so a preview deployment has no worker and pictures there stay queued.
+
+What it costs to keep running: the worker is one container that is always on, and it looks at the queue every three seconds, so the database does not go to sleep either. A browser upload is limited to 4 MB on Vercel.
+
+**The database.** With no `DATABASE_URL`, Blew uses PGlite: Postgres running inside the site's own process, kept in `.bluebloom/pg`. Only one process can open it, so on this computer the site runs the worker inside itself, and scripts such as `npm run waitlist` need the site stopped first. With `DATABASE_URL` set, the site and the worker are separate processes that share that database. `npm run db:import` copies an older `.bluebloom/workspace.sqlite` across once, ledger included, so the budget cap keeps counting from where it was.
+
+**Register first.** With `BLUE_STUDIO_EARLY_ACCESS=on` a new account gets no credits and joins a list; posts, logos and brand kits stay free. `npm run waitlist` shows how many are waiting. `npm run waitlist -- grant --credits 100 --people 50 --notify` gives credits to the 50 who waited longest and sends each one email. Credits are a promise to pay Venice, so grant what the budget can carry.
+
+**Counts.** `/stats` shows the operator how many times each step happened per day: visits, posts opened, graphics saved, sign-in codes asked for, new accounts. One number per day and step, with nothing about who. On a public address only the account named in `BLUE_STUDIO_OPERATOR_EMAIL` sees it.
+
+**Taking a post down.** `npm run reference:remove -- <x.com link>` removes it from the wall and keeps it from being added again. Rebuild for the site to show it.
 
 With a public address set, `/mcp` shows the Add to Claude button. The Studio workspace at `/studio` stays limited to localhost.

@@ -1,0 +1,22 @@
+# What is never sent to Vercel: secrets, local data and working files a build does not need.
+.env
+.env.*
+!.env.example
+.bluebloom
+.claude
+.git
+.railway
+.railwayignore
+AGENT-LAUNCH.md
+BlueStudio.command
+/drafts
+/docs
+/research
+/output
+/tests
+backlog.csv
+node_modules
+.next
+.next-verify
+apps/web/.next*
+*.tsbuildinfo

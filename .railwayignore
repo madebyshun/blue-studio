@@ -1,0 +1,16 @@
+# `railway up` sends this folder to Railway to build. It already skips what .gitignore lists.
+# These lines repeat the secrets and add the working files a build does not need.
+# A leading slash means the folder at the top only: apps/web/src/app/docs is a page of the site and must go.
+.env
+.env.*
+!.env.example
+.bluebloom
+.claude
+AGENT-LAUNCH.md
+BlueStudio.command
+/drafts
+/docs
+/research
+/output
+/tests
+backlog.csv

@@ -9,7 +9,7 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}){
   const base=siteOrigin(req.headers.get('host')),{action}=await ctx.params;
   if(!base||req.headers.get('origin')!==base)return reply({error:'This request came from another site.'},403);
   if(Number(req.headers.get('content-length')||Infinity)>2048)return reply({error:'Request too large.'},413);
-  const account=accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
+  const account=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
   if(!account)return reply({error:'Sign in first.'},401);
   if(!allow('pay:'+account.id,20))return reply({error:'Too many tries. Wait a minute.'},429);
   const body=await req.json().catch(()=>({})) as Record<string,unknown>,m=methods();
@@ -24,7 +24,7 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}){
       const pack=packOf(body.pack);
       if(!m.usdc)return reply({error:'Paying with USDC is not open yet.'},503);
       if(!pack)return reply({error:'Choose one of the packs.'},400);
-      return reply(payments().intent(account.id,pack,m.usdc));
+      return reply(await payments().intent(account.id,pack,m.usdc));
     }
     if(action==='usdc-check'){
       if(!m.usdc)return reply({error:'Paying with USDC is not open yet.'},503);

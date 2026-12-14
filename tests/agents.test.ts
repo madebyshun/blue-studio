@@ -62,7 +62,7 @@ async function fixture(failure=''){
   const {resource,accepts}=await quote.json();
   const sign=(amount='250000')=>Buffer.from(JSON.stringify({x402Version:2,resource,accepted:{...accepts[0],amount},payload:{signature:'demo',authorization:{from:payer,nonce:'0x'+'3'.repeat(64)}}})).toString('base64');
   const submit=(body:unknown=sample,amount?:string)=>checkout(request(sign(amount),body),svc);
-  return {submit,stats:()=>[runs,settles,db.protectedMicros()]};
+  return {submit,stats:async ()=>[runs,settles,await db.protectedMicros()]};
 }
 test('100 simultaneous retries settle once, exact replay succeeds, changed brief fails',async()=>{
   const {submit,stats}=await fixture();
@@ -74,13 +74,13 @@ test('100 simultaneous retries settle once, exact replay succeeds, changed brief
   assert.ok(replay.headers.get('payment-response'));
   assert.equal((await replay.json()).files.length,3);
   assert.equal((await submit({...sample,brand:'other'})).status,409);
-  assert.deepEqual(stats(),[1,1,40000]);
+  assert.deepEqual(await stats(),[1,1,40000]);
 });
 for(const failure of ['buyer','verify','budget','provider','timeout','network']){
   test('fails closed on '+failure,async()=>{
     const {submit,stats}=await fixture(failure);
     for(let i=0;i<3;i++)assert.ok(!(await submit()).ok);
-    assert.deepEqual(stats(),['buyer','verify','budget'].includes(failure)?[0,0,0]:[1,failure==='provider'?0:1,40000]);
+    assert.deepEqual(await stats(),['buyer','verify','budget'].includes(failure)?[0,0,0]:[1,failure==='provider'?0:1,40000]);
   });
 }
 test('mainnet disabled even with credentials',()=>{
@@ -203,7 +203,7 @@ test('removed campaign references cannot be loaded',()=>{
 test('mismatched test quote fails before generation on initial submission',async()=>{
  const {submit,stats}=await fixture();
  assert.equal((await submit({...sample,brand:'other'})).status,402);
- assert.deepEqual(stats(),[0,0,0]);
+ assert.deepEqual(await stats(),[0,0,0]);
  const r=await submit();
  assert.equal(r.status,200);
  const out=await r.json();

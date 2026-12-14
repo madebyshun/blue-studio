@@ -189,20 +189,20 @@ async function run(name:string|undefined,args:unknown,c?:Context):Promise<ToolRe
     case 'remove_background':return {content:[json(await creative.quoteCutout(c,read(creative.cutout)))]};
     case 'create_video':return {content:[json(await creative.quoteVideo(c,read(creative.video)))]};
     case 'approve_quote':{
-      const input=read(creative.approveInput),started=creative.approve(c,input.quote_id);
+      const input=read(creative.approveInput),started=await creative.approve(c,input.quote_id);
       if(!input.wait_seconds)return {content:[json(started)]};
       // One reply instead of two: wait here for the result, and hand it over if it arrived in time.
       const {data,files}=await creative.progress({...c,linkSeconds:input.link_minutes*60},started.creation_id,input.wait_seconds);
-      return {content:[json({...data,credits:started.credits,credits_left:creative.creditsLeft(c)}),...await creative.previews(files)]};
+      return {content:[json({...data,credits:started.credits,credits_left:await creative.creditsLeft(c)}),...await creative.previews(files)]};
     }
     case 'check_creation':{
       const input=read(creative.check),{data,files}=await creative.progress({...c,linkSeconds:input.link_minutes*60},input.creation_id,input.wait_seconds);
       return {content:[json(data),...await creative.previews(files)]};
     }
-    case 'cancel_creation':return {content:[json(creative.cancel(c,read(creative.cancelInput).creation_id))]};
+    case 'cancel_creation':return {content:[json(await creative.cancel(c,read(creative.cancelInput).creation_id))]};
     case 'add_photo':{const given=read(creative.photoInput);if(given.url)return {content:[json(await creative.addPhotoFromUrl(c,given.url,given.name))]};const {page,api}=creative.uploadLink(c);return {content:[json({upload_link:page,upload_api:api,valid_for_minutes:15,next:'Give the user upload_link, then call list_creations to get the image_id. If the file is on a computer you control and the user asked for it, run: curl -F file=@photo.png <upload_api>. The reply holds the image_id.'})]};}
-    case 'list_creations':{const input=read(creative.list);return {content:[json({files:creative.listFiles({...c,linkSeconds:input.link_minutes*60},input.limit),links_valid_for_minutes:input.link_minutes})]};}
-    case 'get_account':read(creative.none);return {content:[json({credits_left:creative.creditsLeft(c),trial_credits:trialCredits(),free:FREE.map(t=>t.name),paid:['create_image','edit_image','upscale_image','remove_background','create_video'],models_running_here:{image:enabled('image'),edit:enabled('edit'),upscale:enabled('upscale'),video:enabled('video')},note:'One credit covers one US cent of Venice’s price. Every paid tool shows its price before anything runs.',account_page:c.origin+'/account',...(payOpen()?{add_credits:{page:c.origin+'/account#credits',rate:`1 USD buys ${CREDITS_PER_USD} credits`,note:'Only the user can pay. Give them this link; never ask for card or wallet details.'}}:{})})]};
+    case 'list_creations':{const input=read(creative.list);return {content:[json({files:await creative.listFiles({...c,linkSeconds:input.link_minutes*60},input.limit),links_valid_for_minutes:input.link_minutes})]};}
+    case 'get_account':read(creative.none);return {content:[json({credits_left:await creative.creditsLeft(c),...(c.account.waiting?{early_access:'This account is on the early-access list. Paid tools open when Blew grants its credits; the user gets one email then. Free tools work now.'}:{trial_credits:trialCredits()}),free:FREE.map(t=>t.name),paid:['create_image','edit_image','upscale_image','remove_background','create_video'],models_running_here:{image:enabled('image'),edit:enabled('edit'),upscale:enabled('upscale'),video:enabled('video')},note:'One credit covers one US cent of Venice’s price. Every paid tool shows its price before anything runs.',account_page:c.origin+'/account',...(payOpen()?{add_credits:{page:c.origin+'/account#credits',rate:`1 USD buys ${CREDITS_PER_USD} credits`,note:'Only the user can pay. Give them this link; never ask for card or wallet details.'}}:{})})]};
   }
 }
 

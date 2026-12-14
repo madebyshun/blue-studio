@@ -25,6 +25,12 @@ const PAIRS:[id:string,words:Partial<Post>][]=[
   ['2069833416246473123',{headline:'Open studio night',label:'Free entry',detail:'Day, place and city'}]
 ];
 const pairs=PAIRS.map(([id,words])=>({r:PICTURED.find(r=>r.id===id),words})).filter((p):p is {r:Reference;words:Partial<Post>}=>!!p.r);
+/** The three real posts with the same structure redrawn for the visitor's own brand, or for "Your brand" until one is set. */
+export function useRemade(gone:string[]=[]){
+  const [brand]=useBrand(),letters=useLetters(brand);
+  const shown=useMemo(()=>pairs.filter(({r})=>!gone.includes(r.id)).map(({r,words})=>{const [post,l]=drawable(withLogo({...starter(r,brand.name.trim()||'Your brand',brand.color),...words},brand),letters);return {r,mine:uri(render(post,['wide'],undefined,l)[0].svg)};}),[brand,letters,gone]);
+  return {brand,shown};
+}
 // The count in the headline is the brand list itself, so it can never drift from the wall.
 const FACES=BRANDS.filter(b=>b.avatar).slice(0,12);
 const ABOUT:[string,string][]=[
@@ -48,8 +54,7 @@ export default function Landing(){
   // Real counts of what this server has run on Venice, read after the page loads so the page itself stays static.
   const [burn,setBurn]=useState<{tokens:number;images:number;edits:number;videos:number;calls:number}>();
   useEffect(()=>{fetch('/api/v1/status').then(r=>r.json()).then(s=>{if(s?.venice?.usage?.calls)setBurn(s.venice.usage);}).catch(()=>{});},[]);
-  const [brand]=useBrand(),letters=useLetters(brand),chosen=BRANDS.find(b=>b.name===who),mine=brand.name.trim();
-  const shown=useMemo(()=>pairs.filter(({r})=>!gone.includes(r.id)).map(({r,words})=>{const [post,l]=drawable(withLogo({...starter(r,brand.name.trim()||'Your brand',brand.color),...words},brand),letters);return {r,mine:uri(render(post,['wide'],undefined,l)[0].svg)};}),[brand,letters,gone]);
+  const {brand,shown}=useRemade(gone),chosen=BRANDS.find(b=>b.name===who),mine=brand.name.trim();
   return <main className="ag wall-page">
     <div className="wall-top"><AgentNav here="posts" skip="#wall"><input className="wall-search" type="search" aria-label="Search posts" placeholder="Search brands, topics, looks" value={query} onChange={e=>setQuery(e.target.value)}/></AgentNav></div>
     <div className="wall-hero">

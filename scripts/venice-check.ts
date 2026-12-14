@@ -11,11 +11,11 @@ if (!model) throw new Error('Configured Venice text model is not available');
 const prompt = 'Reply with exactly: Blew connection OK';
 const price = await estimate('chat', model, {prompt});
 const db = store(), owner = 'venice-connection-check', at = now();
-const project = db.save({...briefSchema.parse({title:'Venice connection check',brief:'Developer integration check'}),id:uid(),owner,createdAt:at,updatedAt:at,directions:[],shots:[],messages:[],sample:false});
-const quote = db.quote(owner,project.id,'chat',model.id,{prompt},price.capMicros);
-const job = db.approve(quote.id,owner);
+const project = await db.save({...briefSchema.parse({title:'Venice connection check',brief:'Developer integration check'}),id:uid(),owner,createdAt:at,updatedAt:at,directions:[],shots:[],messages:[],sample:false});
+const quote = await db.quote(owner,project.id,'chat',model.id,{prompt},price.capMicros);
+const job = await db.approve(quote.id,owner);
 // Claim this exact job, never another queued creative request.
-db.updateJob(job.id,'submitting');
+await db.updateJob(job.id,'submitting');
 try {
  const response = await request('/chat/completions', {
   model:model.id,messages:[{role:'user',content:prompt}],max_tokens:128,
@@ -25,13 +25,13 @@ try {
  const data = await response.json();
  const content = data.choices?.[0]?.message?.content;
  if (typeof content !== 'string' || !content.trim()) throw new Error('No text returned');
- db.updateJob(job.id,'ready',{result:'Connection check succeeded'});
+ await db.updateJob(job.id,'ready',{result:'Connection check succeeded'});
  const usage = data.usage || {};
- console.log(JSON.stringify({ok:true,model:model.id,reply:content.slice(0,200),promptTokens:usage.prompt_tokens,completionTokens:usage.completion_tokens,reserveUSD:price.capMicros/1e6,totalProtectedUSD:db.protectedMicros()/1e6},null,2));
+ console.log(JSON.stringify({ok:true,model:model.id,reply:content.slice(0,200),promptTokens:usage.prompt_tokens,completionTokens:usage.completion_tokens,reserveUSD:price.capMicros/1e6,totalProtectedUSD:await db.protectedMicros()/1e6},null,2));
 } catch (error) {
  const rejected = error instanceof ProviderError && !error.uncertain && error.status >= 400 && error.status < 500 && error.status !== 429;
- db.updateJob(job.id,rejected?'failed':'unknown',{error:rejected?'Provider rejected connection check':'Outcome needs reconciliation; do not automatically retry'});
- if (rejected) db.release(job.id);
+ await db.updateJob(job.id,rejected?'failed':'unknown',{error:rejected?'Provider rejected connection check':'Outcome needs reconciliation; do not automatically retry'});
+ if (rejected) await db.release(job.id);
  console.error(rejected ? `Venice rejected the check (HTTP ${(error as ProviderError).status}).` : 'Connection check outcome uncertain; budget retained. No automatic retry.');
  process.exitCode = 1;
 }

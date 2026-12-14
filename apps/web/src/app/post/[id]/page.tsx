@@ -6,6 +6,7 @@ import AgentNav,{AgentFoot} from '../../../components/AgentNav';
 import PostTile from '../../../components/PostTile';
 import Remake from './Remake';
 import Stage from './Stage';
+import Count from '../../../components/Count';
 
 // One page per post on the wall, so a post has a link to share and to hand to an assistant.
 export const dynamicParams=false;
@@ -21,7 +22,7 @@ export default async function Post({params}:Props){
   if(!r)notFound();
   const same=PICTURED.filter(x=>x.name===r.name&&x.id!==r.id),more=PICTURED.filter(x=>x.topic===r.topic&&x.name!==r.name).slice(0,9);
   return <main className="ag wall-page">
-    <div className="wall-top"><AgentNav/></div>
+    <div className="wall-top"><AgentNav/></div><Count step="post"/>
     <div className="post">
       <div className="wall-stage"><Stage r={r}/></div>
       <div className="wall-info">

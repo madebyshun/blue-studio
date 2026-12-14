@@ -3,8 +3,8 @@ import Link from 'next/link';
 import {headers} from 'next/headers';
 import {render,type Post} from '../../../../../packages/agents/posts';
 import {findInput,findModels} from '../../../../../packages/agents/models';
-import {PICTURED} from '../../../../../packages/agents/references';
-import {trialCredits} from '../../../../../packages/platform/accounts';
+import {BRANDS,PICTURED} from '../../../../../packages/agents/references';
+import {earlyAccess,trialCredits} from '../../../../../packages/platform/accounts';
 import {publicOrigin,siteOrigin} from '../../../../../packages/platform/site';
 import {store} from '../../../../../packages/storage/db';
 import {usageTotals} from '../../../../../packages/storage/usage';
@@ -13,8 +13,8 @@ import Connect from './Connect';
 
 export const dynamic='force-dynamic';
 export const metadata:Metadata={
-  title:'Blew MCP — make and edit images from your assistant',
-  description:'Connect Claude, ChatGPT, Codex or Cursor. Make and edit pictures on models served by Venice, with the price shown first, plus launch posts and a brand kit.'
+  title:'Blew MCP — give your assistant real posts to learn from',
+  description:'Connect Claude, ChatGPT, Codex or Cursor. Your assistant can search real posts from teams you know, remake one with your brand, and make or edit pictures on models served by Venice, with the price shown first.'
 };
 // Drawn by the same renderer the MCP server uses.
 const first:Post={brand:{name:'Oddly',color:'#ff5a36',style:'signal',url:'oddly.example'},kind:'update',figure:'v3.0',headline:'Builds in half the steps',points:['One config file','Logs you can search','Rollback from your phone']};
@@ -34,15 +34,24 @@ const CAN:[string,string,string,string][]=[
   ['Let Venice start a brand','Give the name and what the business does. A Venice text model writes the one line and picks a symbol, letters, cover and color to start from.','draft_brand','Free'],
   ['Build a brand','One line first, then a logo, a brand board, a profile picture and an X cover. It checks your color against competitors, warns when a choice looks generic, and hands your coding agent a DESIGN.md, tokens and a stylesheet in your brand.','create_brand_kit','Free']
 ];
+// Example requests in a person’s own words, with the tools that answer each.
+const ASKS:[string,string,string][]=[
+  ['Find inspiration','Show me three funding announcements that feel calm and confident, and tell me what makes each one work.','find_references'],
+  ['Remake one','Take the second one and make it ours: Oddly, orange, “$12M Series A to build the calm inbox”. Wide, square and story.','draft_post, create_post'],
+  ['Make the picture','Make a wide picture for the post: a field of poppies in the wind at dusk. Show me the price first.','create_image'],
+  ['Change one thing','Same picture, but make the sky a clear morning blue. Keep everything else.','edit_image']
+];
 const SKILLS=[['launch-post','From real posts to three finished graphics'],['brand-kit','One line first, then a logo and a board that fit only you'],['product-photo','Brief, price, shoot, then edit in single steps'],['launch-video','Stills first, then short clips and an end card']];
 export default async function MCP(){
   const origin=siteOrigin((await headers()).get('host'))??'http://localhost:3107',trial=trialCredits();
   // Read live from Venice's public catalog. If Venice is slow or down, the section is simply left out.
   const venice=await Promise.race([findModels(findInput.parse({limit:1})).catch(()=>undefined),new Promise<undefined>(r=>setTimeout(r,2500))]);
-  const used=usageTotals(store()),count=(n:number)=>n.toLocaleString('en');
+  const used=await usageTotals(store()),count=(n:number)=>n.toLocaleString('en');
   const here=venice?[...venice.runs_here.image,...venice.runs_here.edit,...venice.runs_here.video]:[];
   const FAQ=[
-    ['Do I need an account?',`Yes. You sign in with your email when you connect, and new accounts start with ${trial} trial credits. There’s no password and no card.`],
+    ['My assistant can already make images. Why connect Blew?','It can, but it starts from its own habits. Blew gives it posts picked by hand from teams people recognise, each with a note on what to borrow, so it has something real to learn from. And posts with text are drawn by Blew, not by an image model, so your words and numbers come out exactly as you wrote them.'],
+    ['Why not just paste a post link into the chat?','Many assistants can’t open X, and a link or a screenshot only shows what a post looks like. A reference from Blew comes with the link, the kind of post it is, its look, and a note on why it works. Your assistant can then remake that structure with your brand in one step.'],
+    ['Do I need an account?',earlyAccess()?'Yes. You sign in with your email when you connect. Blew is opening in small groups: references, posts and brand kits work at once, and we email you once when your credits for images and video are ready. There’s no password and no card.':`Yes. You sign in with your email when you connect, and new accounts start with ${trial} trial credits. There’s no password and no card.`],
     ['What does it cost?','Connecting is free. References, posts, brand kits and the model search are free too. Images, edits and video use credits, one credit per US cent.'],
     ['Can my assistant spend without asking?','No. A paid tool only returns a price. Nothing runs until a second tool approves that exact quote, and the server checks your credits again at that moment. The check is in the server, not only in a request to the assistant.'],
     ['Which models can it use?','Your assistant can search Venice’s whole catalog with find_models. A model runs here only after it has been measured on this server; the search marks those. Models are served by Venice and made by different companies.'],
@@ -56,9 +65,13 @@ export default async function MCP(){
   return <main className="ag">
     <AgentNav here="mcp"/>
     <div className="mc">
-      <div className="mc-hero"><h1>Pictures from your chat</h1><div><p>Connect Blew to your assistant. It makes and edits pictures on models served by Venice, shows the price before anything runs, and can draw launch posts and a brand kit around them.</p><p className="mc-facts"><span>Free to connect</span><span>No API key</span><span>Posts and brand kits are free</span><span>Pictures show a price first</span></p></div></div>
+      <div className="mc-hero"><h1>Your assistant now knows what brands post</h1><div><p>Connect Blew and your assistant can search {PICTURED.length} real posts from {BRANDS.length} teams, remake one with your name and logo, and make or edit the picture on models served by Venice. The price is shown before anything runs.</p><p className="mc-facts"><span>Free to connect</span><span>No API key</span><span>Posts and brand kits are free</span><span>Pictures show a price first</span></p></div></div>
       <Connect origin={origin} open={!!publicOrigin()}/>
-      <section className="mc-sec"><h2>What it can do</h2>
+      <section className="mc-sec"><h2>Ask in plain words</h2>
+        <p className="home-lead">You don’t need to know the tool names. Here are four things you can ask, and what your assistant uses to answer.</p>
+        <ol className="mc-asks">{ASKS.map(([title,ask,tools])=><li key={title}><b>{title}</b><p>{ask}</p><code>{tools}</code></li>)}</ol>
+      </section>
+      <section className="mc-sec"><h2>Every tool it gets</h2>
         <ul className="mc-tools">{CAN.map(([title,body,code,price])=><li key={code}><h3>{title}</h3><div><p>{body}</p><code>{code}</code></div><b>{price}</b></li>)}</ul>
       </section>
       {venice&&<section className="mc-sec"><h2>Built on Venice’s models</h2>

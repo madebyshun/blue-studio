@@ -1,7 +1,6 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
-import {assetDir,store} from '../../../../../../../../packages/storage/db';
+import {store} from '../../../../../../../../packages/storage/db';
+import {getMedia} from '../../../../../../../../packages/storage/media';
 import {verifyAssetAccess} from '../../../../../../../../packages/platform/storage';
 import {signingSecret} from '../../../../../../../../packages/platform/site';
 export const runtime='nodejs';
@@ -11,11 +10,11 @@ export async function GET(req:Request,ctx:{params:Promise<{file:string}>}){
   const gone=()=>new Response('This link has expired. Ask your assistant for a new one, or open your account page.',{status:404,headers:{'Cache-Control':'no-store'}});
   const m=(await ctx.params).file.match(/^([a-f0-9]{32})\.(png|svg|mp4)$/),q=new URL(req.url).searchParams;
   if(!m)return gone();
-  const owner=store().assetOwner(m[1]);
+  const owner=await store().assetOwner(m[1]);
   if(!owner||!verifyAssetAccess(m[1],owner,Number(q.get('exp')),q.get('sig')??'',signingSecret()))return gone();
-  const a=store().asset(m[1],owner),own=a.filename.split('.').pop();
+  const a=await store().asset(m[1],owner),own=a.filename.split('.').pop();
   if(own!==m[2]&&!(own==='svg'&&m[2]==='png'))return gone();
-  let bytes=await fs.readFile(path.join(assetDir(),a.filename)).catch(()=>null);
+  let bytes=await getMedia(a.filename);
   if(!bytes)return gone();
   if(own==='svg'&&m[2]==='png')bytes=await sharp(bytes,{limitInputPixels:20_000_000}).png().toBuffer();
   if(q.has('thumb')&&m[2]==='png')bytes=await sharp(bytes).resize({width:480,height:480,fit:'inside',withoutEnlargement:true}).png().toBuffer();

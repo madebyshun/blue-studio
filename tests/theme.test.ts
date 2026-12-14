@@ -37,7 +37,7 @@ test('the paper pages have a dark palette that covers every variable they use',(
   for(const v of new Set([...css.matchAll(/var\((--p-[\w-]+)\)/g)].map(m=>m[1])))assert.ok(p(paperLight).includes(v),`${v} is used but not defined`);
   for(const v of ['--sky-paper','--sky-ink','--sky-ink-2','--sky-line','--sky-muted'])assert.match(paperDark,new RegExp(v+':#'),v);
   // Panels with a fixed cobalt background go back to the light values inside a dark page.
-  assert.match(css,/html\[data-theme=dark\] \.ag:not\(\.wall-page\) :is\([^)]*\.mc-connect[^)]*\.gal-hero[^)]*\)\{[^}]*--sky-ink:#0e1a3a/);
+  assert.match(css,/html\[data-theme=dark\] \.ag:not\(\.wall-page\) :is\([^)]*\.mc-connect[^)]*\.gal-hero[^)]*\)\{[^}]*--sky-ink:#0f0f0f/);
 });
 
 test('tap targets in the shared styles are at least 44 px',()=>{

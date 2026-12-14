@@ -24,22 +24,21 @@ export async function ask(q:{purpose:string;system:string;user:string;owner?:str
   const model=(await catalog().catch(()=>{throw new WriterOff('provider');})).find(m=>m.type==='text'&&m.id===process.env.VENICE_TEXT_MODEL);
   if(!model)throw new WriterOff('model');
   const {capMicros}=await estimate('chat',model,{prompt:q.system+q.user}).catch(()=>{throw new WriterOff('model');});
-  if(usageSince(db,since,{owner,kind:'text'}).calls>=perOwner())throw new WriterOff('busy');
-  if(usageSince(db,since,{kind:'text',purpose:q.purpose}).micros+capMicros>dailyMicros())throw new WriterOff('daily');
+  if((await usageSince(db,since,{owner,kind:'text'})).calls>=perOwner())throw new WriterOff('busy');
+  if((await usageSince(db,since,{kind:'text',purpose:q.purpose})).micros+capMicros>dailyMicros())throw new WriterOff('daily');
   const key='text:'+uid();
-  db.db.exec('BEGIN IMMEDIATE');
-  try{
-    if(db.protectedMicros()+capMicros>budgetMicros()){db.db.exec('ROLLBACK');throw new WriterOff('budget');}
-    db.db.prepare("INSERT INTO ledger VALUES(?,?,'protected')").run(key,capMicros);
-    db.db.exec('COMMIT');
-  }catch(e){if(!(e instanceof WriterOff))db.db.exec('ROLLBACK');throw e;}
+  // The budget check and the reservation happen in one transaction, so two questions cannot both take the last of it.
+  await db.db.tx(async()=>{
+    if(await db.protectedMicros()+capMicros>budgetMicros())throw new WriterOff('budget');
+    await db.db.run("INSERT INTO ledger VALUES(?,?,'protected')",key,capMicros);
+  });
   let data:{choices?:{message?:{content?:unknown}}[];usage?:{prompt_tokens?:unknown;completion_tokens?:unknown}};
   try{
     const r=await request('/chat/completions',{model:model.id,messages:[{role:'system',content:q.system},{role:'user',content:q.user}],max_tokens:Math.min(q.maxTokens??500,1200),temperature:.6,stream:false,store:false,venice_parameters:{disable_thinking:true,include_venice_system_prompt:false,enable_web_search:'off'}},60_000);
     data=await r.json();
   }catch(e){
     // Venice said no: nothing ran, so the reservation is given back. Anything less clear stays reserved.
-    if(e instanceof ProviderError&&!e.uncertain)db.db.prepare("UPDATE ledger SET state='released' WHERE job_id=?").run(key);
+    if(e instanceof ProviderError&&!e.uncertain)await db.db.run("UPDATE ledger SET state='released' WHERE job_id=?",key);
     throw new WriterOff('provider');
   }
   const text=data.choices?.[0]?.message?.content,count=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>0?Math.round(v):0;
@@ -47,8 +46,8 @@ export async function ask(q:{purpose:string;system:string;user:string;owner?:str
   const inPrice=safePrice(model.model_spec?.pricing?.input?.usd),outPrice=safePrice(model.model_spec?.pricing?.output?.usd);
   // Venice's reported tokens at its listed price. An estimate of the bill, never more than what was reserved.
   const spent=inputTokens+outputTokens>0&&inPrice&&outPrice?Math.min(capMicros,micros((inputTokens*inPrice+outputTokens*outPrice)/1_000_000)):capMicros;
-  db.db.prepare("UPDATE ledger SET reserved=?,state='settled' WHERE job_id=?").run(spent,key);
-  recordUsage(db,{kind:'text',purpose:q.purpose,model:model.id,owner,inputTokens,outputTokens,units:1,micros:spent});
+  await db.db.run("UPDATE ledger SET reserved=?,state='settled' WHERE job_id=?",spent,key);
+  await recordUsage(db,{kind:'text',purpose:q.purpose,model:model.id,owner,inputTokens,outputTokens,units:1,micros:spent});
   if(typeof text!=='string'||!text.trim())throw new WriterOff('answer');
   return {text,model:model.id,name:model.model_spec?.name??model.id,privacy:model.model_spec?.privacy??'not specified',inputTokens,outputTokens};
 }

@@ -1,6 +1,5 @@
 import {createHmac,randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
-import type {DatabaseSync} from 'node:sqlite';
-import {PURCHASES_DDL} from '../storage/db';
+import type {Db} from '../storage/sql';
 import {CREDIT_MICROS} from './accounts';
 import {isValidBaseAddress} from './auth';
 
@@ -36,33 +35,32 @@ export type Purchase={provider:string;usd:number;credits:number;at:number};
 export type Intent={intent:string;amount:string;address:string;network:string;chain_id:number;token:string;credits:number;expires_at:string};
 
 export class Payments{
-  constructor(private db:DatabaseSync,private clock:()=>number=()=>Date.now()){
-    db.exec(PURCHASES_DDL+`CREATE TABLE IF NOT EXISTS pay_intents(id TEXT PRIMARY KEY,account TEXT NOT NULL,pack TEXT NOT NULL,units INTEGER NOT NULL,chain INTEGER NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL,used_ref TEXT);`);
-  }
-  private tx<T>(work:()=>T):T{this.db.exec('BEGIN IMMEDIATE');try{const v=work();this.db.exec('COMMIT');return v;}catch(e){this.db.exec('ROLLBACK');throw e;}}
+  // The tables are in packages/storage/schema.ts.
+  constructor(private db:Db,private clock:()=>number=()=>Date.now()){}
+  private tx<T>(work:()=>Promise<T>){return this.db.tx(work);}
 
   /**
    * Adds the credits for one confirmed payment. The reference is unique, so the same payment can arrive any
    * number of times and is counted once. A payment for an account that no longer exists is recorded with no
    * credit, so the operator can find it and refund it.
    */
-  grant(account:string,provider:'stripe'|'base-usdc',ref:string,usdCents:number):{granted:boolean;credits:number}{
+  async grant(account:string,provider:'stripe'|'base-usdc',ref:string,usdCents:number):Promise<{granted:boolean;credits:number}>{
     if(!Number.isSafeInteger(usdCents)||usdCents<=0||usdCents>100_000)throw new PayError('Invalid amount');
-    return this.tx(()=>{
-      const exists=!!this.db.prepare('SELECT 1 FROM accounts WHERE id=?').get(account),micros=exists?usdCents*CREDITS_PER_USD*CREDIT_MICROS/100:0;
-      const added=this.db.prepare('INSERT OR IGNORE INTO purchases VALUES(?,?,?,?,?,?,?)').run(randomBytes(12).toString('hex'),account,provider,ref,usdCents,micros,this.clock());
+    return this.tx(async()=>{
+      const exists=!!await this.db.get('SELECT 1 FROM accounts WHERE id=?',account),micros=exists?usdCents*CREDITS_PER_USD*CREDIT_MICROS/100:0;
+      const added=await this.db.run('INSERT INTO purchases VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',randomBytes(12).toString('hex'),account,provider,ref,usdCents,micros,this.clock());
       if(added.changes!==1||!exists)return {granted:false,credits:0};
-      this.db.prepare('UPDATE accounts SET credit=credit+? WHERE id=?').run(micros,account);
+      await this.db.run('UPDATE accounts SET credit=credit+? WHERE id=?',micros,account);
       return {granted:true,credits:micros/CREDIT_MICROS};
     });
   }
-  purchases(account:string):Purchase[]{
-    return (this.db.prepare('SELECT provider,usd_cents,micros,at FROM purchases WHERE account=? ORDER BY at DESC LIMIT 50').all(account) as Record<string,unknown>[])
+  async purchases(account:string):Promise<Purchase[]>{
+    return (await this.db.all('SELECT provider,usd_cents,micros,at FROM purchases WHERE account=? ORDER BY at DESC LIMIT 50',account) as Record<string,unknown>[])
       .map(r=>({provider:String(r.provider),usd:Number(r.usd_cents)/100,credits:Number(r.micros)/CREDIT_MICROS,at:Number(r.at)}));
   }
 
   /** A signed Stripe event that says a checkout was paid. Anything else is ignored. */
-  settleStripe(event:unknown){
+  async settleStripe(event:unknown){
     const e=event as {type?:string;data?:{object?:Record<string,any>}},o=e?.data?.object;
     if(!o||!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(String(e.type)))return {granted:false,credits:0};
     const pack=packOf(o.metadata?.pack),account=o.metadata?.account;
@@ -74,16 +72,16 @@ export class Payments{
    * Asks for an exact USDC amount. The last digits are random, so a transfer of that amount can only belong to
    * the account that was given it: seeing someone else's transfer on the chain is not enough to claim it.
    */
-  intent(account:string,pack:Pack,chain:Chain):Intent{
+  async intent(account:string,pack:Pack,chain:Chain):Promise<Intent>{
     const now=this.clock();
-    return this.tx(()=>{
-      this.db.prepare('DELETE FROM pay_intents WHERE expires<? AND used_ref IS NULL').run(now-24*60*60_000);
-      if(Number((this.db.prepare('SELECT COUNT(*) n FROM pay_intents WHERE account=? AND expires>? AND used_ref IS NULL').get(account,now) as {n:number}).n)>=5)throw new PayError('You have several payments waiting already. Finish one or wait half an hour.');
+    return this.tx(async()=>{
+      await this.db.run('DELETE FROM pay_intents WHERE expires<? AND used_ref IS NULL',now-24*60*60_000);
+      if(Number((await this.db.get('SELECT COUNT(*) n FROM pay_intents WHERE account=? AND expires>? AND used_ref IS NULL',account,now) as {n:number}).n)>=5)throw new PayError('You have several payments waiting already. Finish one or wait half an hour.');
       for(let i=0;i<40;i++){
         const tag=randomInt(1,10_000),units=pack.usd*1_000_000+tag;
-        if(this.db.prepare('SELECT 1 FROM pay_intents WHERE units=? AND chain=? AND expires>?').get(units,chain.chainId,now-INTENT_MS))continue;
+        if(await this.db.get('SELECT 1 FROM pay_intents WHERE units=? AND chain=? AND expires>?',units,chain.chainId,now-INTENT_MS))continue;
         const id=randomBytes(12).toString('hex');
-        this.db.prepare('INSERT INTO pay_intents VALUES(?,?,?,?,?,?,?,NULL)').run(id,account,pack.id,units,chain.chainId,now,now+INTENT_MS);
+        await this.db.run('INSERT INTO pay_intents VALUES(?,?,?,?,?,?,?,NULL)',id,account,pack.id,units,chain.chainId,now,now+INTENT_MS);
         return {intent:id,amount:`${pack.usd}.${String(tag).padStart(6,'0')}`,address:chain.payTo,network:chain.network,chain_id:chain.chainId,token:chain.token,credits:pack.credits,expires_at:new Date(now+INTENT_MS).toISOString()};
       }
       throw new PayError('Try again in a moment.');
@@ -94,12 +92,12 @@ export class Payments{
   async claim(account:string,intentId:string,txHash:string,chain:Chain,fetcher:Fetcher=fetch){
     const hash=txHash.trim().toLowerCase();
     if(!/^0x[0-9a-f]{64}$/.test(hash))throw new PayError('That is not a transaction hash. It starts with 0x and has 64 more characters.');
-    const it=this.db.prepare('SELECT pack,units,chain,created,expires,used_ref FROM pay_intents WHERE id=? AND account=?').get(intentId,account) as {pack:string;units:number;chain:number;created:number;expires:number;used_ref:string|null}|undefined;
+    const it=await this.db.get('SELECT pack,units,chain,created,expires,used_ref FROM pay_intents WHERE id=? AND account=?',intentId,account) as {pack:string;units:number;chain:number;created:number;expires:number;used_ref:string|null}|undefined;
     const pack=it&&packOf(it.pack);
     if(!it||!pack||it.chain!==chain.chainId)throw new PayError('That payment request was not found. Start again.');
     if(it.used_ref)return {granted:false,credits:0,already:true};
     const ref=`base:${chain.chainId}:${hash}`;
-    if(this.db.prepare('SELECT 1 FROM purchases WHERE ref=?').get(ref))throw new PayError('That transaction was already used.');
+    if(await this.db.get('SELECT 1 FROM purchases WHERE ref=?',ref))throw new PayError('That transaction was already used.');
     const rpc=async(method:string,params:unknown[])=>{
       const r=await fetcher(chain.rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(15_000)}).catch(()=>null);
       const body=r?.ok?await r.json().catch(()=>null):null;
@@ -116,8 +114,8 @@ export class Payments{
     if(!(head-at>=CONFIRMATIONS))throw new PayError('The transfer is there but not confirmed yet. Check again in a few seconds.');
     const block=await rpc('eth_getBlockByNumber',[receipt.blockNumber,false]),when=Number(BigInt(block?.timestamp??0))*1000;
     if(!(when>=it.created-120_000&&when<=it.expires+120_000))throw new PayError('That transfer was not made during this payment request. Write to us and we will sort it out.');
-    const done=this.grant(account,'base-usdc',ref,pack.usd*100);
-    if(done.granted)this.db.prepare('UPDATE pay_intents SET used_ref=? WHERE id=?').run(ref,intentId);
+    const done=await this.grant(account,'base-usdc',ref,pack.usd*100);
+    if(done.granted)await this.db.run('UPDATE pay_intents SET used_ref=? WHERE id=?',ref,intentId);
     return {...done,already:false};
   }
 }

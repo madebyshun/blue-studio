@@ -1,11 +1,13 @@
 // Check a post on X and print a gallery entry to fill in:
 // npx tsx scripts/add-reference.ts https://x.com/linear/status/123 launch
 import {REFERENCES,TOPICS} from '../packages/agents/references';
+import removed from '../packages/agents/removed.json';
 async function main(){
   const [url='',topic='launch']=process.argv.slice(2);
   const m=url.match(/^https:\/\/(?:x|twitter)\.com\/(\w{1,15})\/status\/(\d+)/);
   if(!m||!TOPICS.includes(topic as never))throw new Error(`Usage: add-reference <x.com post link> <${TOPICS.join('|')}>`);
   if(REFERENCES.some(r=>r.id===m[2]))throw new Error('That post is already in the gallery');
+  if((removed as string[]).includes(m[2]))throw new Error('That post was taken down on request. It stays off the wall.');
   const r=await fetch('https://publish.x.com/oembed?'+new URLSearchParams({url:`https://x.com/${m[1]}/status/${m[2]}`,omit_script:'1',dnt:'true'}),{signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('X does not return this post. It may be deleted or private.');
   const {html,author_name,author_url}=await r.json() as {html:string;author_name:string;author_url:string};

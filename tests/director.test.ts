@@ -36,5 +36,5 @@ test('quote only, altered brief, simultaneous approvals, failure reconciliation'
  assert.equal(n,0);
  const replies=await Promise.all(Array.from({length:10},()=>call({approval})));
  assert.equal(replies.filter(r=>r.status===503).length,1);
- assert.equal(n,1);assert.equal(s.protectedMicros(),1000);
+ assert.equal(n,1);assert.equal(await s.protectedMicros(),1000);
 });

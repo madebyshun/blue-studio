@@ -5,7 +5,6 @@ import {MARKS,symbol} from '../../../../../packages/agents/marks';
 import {render} from '../../../../../packages/agents/posts';
 import {FACES,avatar,board,cover,identity,loadFace,missing,type Back,type Cover,type Face,type FaceName,type Identity,type Lockup,type Mark} from '../../../../../packages/agents/profile';
 import {BRANDS,PICTURED,REFERENCES,TOPIC_NAMES,starter} from '../../../../../packages/agents/references';
-import {trialCredits} from '../../../../../packages/platform/accounts';
 import AgentNav,{AgentFoot} from '../../components/AgentNav';
 import {BrandBar,MIXED,drawable,uri,useBrand,withLogo} from '../../components/brand';
 import KitEditor,{FACE_NAMES,MARK_NAMES,XCard} from '../../components/KitEditor';
@@ -38,7 +37,7 @@ function useFaces(){
   useEffect(()=>{let live=true;for(const name of FACES)loadFace(name).then(f=>{if(live)set(s=>({...s,[name]:f}));});return()=>{live=false;};},[]);
   return faces;
 }
-export default function Kit(){
+export default function Kit({early,trial}:{early:boolean;trial:number}){
   const [brand,setBrand]=useBrand(),faces=useFaces(),[edit,setEdit]=useState<{start:Identity;view:'board'|'profile'|'logo'}>(),[like,setLike]=useState<string>();
   // The wall links here with ?from=, so a brand you were looking at is already picked.
   useEffect(()=>{const from=new URLSearchParams(location.search).get('from');if(from&&BRANDS.some(b=>b.name===from))setLike(from);},[]);
@@ -123,7 +122,7 @@ export default function Kit(){
       <p className="home-lead">Connect Claude, ChatGPT, Codex or Cursor. It makes the same things, searches the real posts, and can make pictures and short clips too. Those show a price first.</p>
       <ul className="mc-ask">{ASK.map(a=><li key={a}>{a}</li>)}</ul>
     </section></div>
-    <section className="home-end"><PrintLandscape/><h2>Start with {trialCredits()} free credits</h2><p>Sign in with your email. No password, no card.</p><Link className="ag-btn" href="/mcp">Connect your assistant</Link></section>
+    <section className="home-end"><PrintLandscape/>{early?<><h2>Pictures are opening in small groups</h2><p>Everything on this page is free today. Join the list with your email for pictures and clips. No password, no card.</p></>:<><h2>{trial?`Start with ${trial} free credits`:'Make pictures to match'}</h2><p>Sign in with your email. No password, no card.</p></>}<Link className="ag-btn" href="/mcp">Connect your assistant</Link></section>
     <AgentFoot note="Everything on this page is drawn by Blew. The teams named did not make or endorse it."/>
     {edit&&<KitEditor key={JSON.stringify(edit)} {...edit} close={()=>setEdit(undefined)}/>}
   </main>;

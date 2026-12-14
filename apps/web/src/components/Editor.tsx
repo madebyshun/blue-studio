@@ -4,6 +4,8 @@ import {MARKS,missing,type Mark} from '../../../../packages/agents/marks';
 import {LAYOUTS,SIZES,STYLES,post,render,type Layout,type Post,type Size} from '../../../../packages/agents/posts';
 import {drawable,useLetters} from './brand';
 import {MARK_NAMES} from './KitEditor';
+import {count} from './Count';
+import JoinList from './JoinList';
 
 const SIZE_NAMES:Record<Size,string>={wide:'Wide',square:'Square',story:'Story'};
 const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells'};
@@ -16,7 +18,8 @@ export default function Editor({title,start,close,size:first='square'}:{title:st
   const [good,setGood]=useState<Post>(start);
   const [problem,setError]=useState('');
   const [size,setSize]=useState<Size>(first);
-  const [note,setNote]=useState('');
+  const [note,setNote]=useState(''),[saved,setSaved]=useState(false);
+  const kept=()=>{count('save');setSaved(true);};
   useEffect(()=>{dialog.current?.showModal();},[]);
   const letters=useLetters(good.brand),unknown=letters?missing(letters,good.brand.name):[];
   const error=problem||(unknown.length?`The logo can’t draw ${unknown.join(' ')}. Set Logo to None, or use Latin letters.`:'');
@@ -39,7 +42,7 @@ export default function Editor({title,start,close,size:first='square'}:{title:st
       const img=new Image();img.src=uri(file.svg);await img.decode();
       const canvas=document.createElement('canvas');canvas.width=file.width;canvas.height=file.height;
       canvas.getContext('2d')!.drawImage(img,0,0,file.width,file.height);
-      save(canvas.toDataURL('image/png'),file.name.replace('.svg','.png'));
+      save(canvas.toDataURL('image/png'),file.name.replace('.svg','.png'));kept();
     }catch{setNote('PNG export failed. Save the SVG instead.');}
   }
   const usesFigure=draft.kind!=='launch'&&draft.kind!=='hiring';
@@ -69,7 +72,8 @@ export default function Editor({title,start,close,size:first='square'}:{title:st
         <div className="gal-actions">
           <button className="ag-btn" onClick={png} disabled={!!error}>Save PNG</button>
           <button className="ag-btn plain" onClick={copy} disabled={!!error} aria-live="polite">{note||'Copy for assistant'}</button>
-          <button className="ag-btn plain" onClick={()=>save(uri(file.svg),file.name)} disabled={!!error}>Save SVG</button>
+          <button className="ag-btn plain" onClick={()=>{save(uri(file.svg),file.name);kept();}} disabled={!!error}>Save SVG</button>
+          {saved&&<JoinList/>}
         </div>
       </div>
     </div>

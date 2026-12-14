@@ -18,15 +18,21 @@
     "brand:art": "node --import tsx scripts/brand-art.tsx",
     "studio": "node scripts/studio.mjs",
     "serve": "node --env-file-if-exists=.env.local scripts/studio.mjs --built",
-    "reference:add": "tsx scripts/add-reference.ts"
+    "reference:add": "tsx scripts/add-reference.ts",
+    "reference:remove": "tsx scripts/remove-reference.ts",
+    "waitlist": "tsx --env-file-if-exists=.env.local scripts/waitlist.ts",
+    "db:import": "tsx --env-file-if-exists=.env.local scripts/import-sqlite.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/manrope": "^5.3.0",
+    "@vercel/blob": "^2.9.0",
     "jszip": "^3.10.1",
     "next": "16.5.0",
+    "pg": "^8.23.1",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "react-markdown": "^10.1.0",
@@ -34,6 +40,7 @@
     "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/baloo-2": "^5.3.1",
     "@fontsource/bricolage-grotesque": "^5.3.2",
@@ -41,10 +48,12 @@
     "@fontsource/tektur": "^5.3.1",
     "@fontsource/unbounded": "^5.3.1",
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "fast-check": "^4.11.0",
     "opentype.js": "^2.0.2",
+    "railway": "^3.22.1",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   },

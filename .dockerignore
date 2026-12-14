@@ -1,0 +1,22 @@
+# Secrets and local data never go into the image.
+.env
+.env.*
+!.env.example
+.bluebloom
+.git
+.claude
+.railway
+.railwayignore
+node_modules
+.next
+.next-verify
+apps/web/.next*
+output
+drafts
+docs
+research
+tests
+AGENT-LAUNCH.md
+backlog.csv
+*.tsbuildinfo
+.DS_Store

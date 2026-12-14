@@ -9,8 +9,8 @@ const T0=Date.UTC(2026,11,14,10);
 function setup(){
   let now=T0;
   const store=new Store(':memory:'),accounts=new Accounts(store.db,()=>now),pay=new Payments(store.db,()=>now);
-  const signIn=(email:string)=>{const {id,code}=accounts.startLogin(email);return accounts.finishLogin(id,code).account;};
-  return {store,accounts,pay,signIn,wait:(ms:number)=>{now+=ms;},credit:(id:string)=>accounts.account(id)!.creditMicros/CREDIT_MICROS};
+  const signIn=async (email:string)=>{const {id,code}=await accounts.startLogin(email);return (await accounts.finishLogin(id,code)).account;};
+  return {store,accounts,pay,signIn,wait:(ms:number)=>{now+=ms;},credit:async (id:string)=>(await accounts.account(id))!.creditMicros/CREDIT_MICROS};
 }
 const PAY_TO='0x'+'ab'.repeat(20),chain:Chain={payTo:PAY_TO,chainId:8453,network:'Base',token:'0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',rpc:'https://rpc.test'};
 const pad=(a:string)=>'0x'+'0'.repeat(24)+a.slice(2).toLowerCase();
@@ -44,19 +44,19 @@ test('packs sell 50 credits for a dollar, and a way to pay is on only with its o
   assert.deepEqual([testnet.chainId,testnet.token,testnet.network],[84532,'0x036CbD53842c5426634e7929541eC2318f3dCF7e','Base Sepolia']);
 });
 
-test('a payment adds its credits once, however many times it is reported',()=>{
-  const {pay,signIn,credit}=setup(),me=signIn('a@example.com'),start=credit(me.id);
-  assert.deepEqual(pay.grant(me.id,'stripe','stripe:cs_1',500),{granted:true,credits:250});
-  assert.deepEqual(pay.grant(me.id,'stripe','stripe:cs_1',500),{granted:false,credits:0});
-  assert.equal(credit(me.id),start+250);
-  assert.deepEqual(pay.purchases(me.id).map(p=>[p.provider,p.usd,p.credits]),[['stripe',5,250]]);
+test('a payment adds its credits once, however many times it is reported',async ()=>{
+  const {pay,signIn,credit}=setup(),me=await signIn('a@example.com'),start=await credit(me.id);
+  assert.deepEqual(await pay.grant(me.id,'stripe','stripe:cs_1',500),{granted:true,credits:250});
+  assert.deepEqual(await pay.grant(me.id,'stripe','stripe:cs_1',500),{granted:false,credits:0});
+  assert.equal(await credit(me.id),start+250);
+  assert.deepEqual((await pay.purchases(me.id)).map(p=>[p.provider,p.usd,p.credits]),[['stripe',5,250]]);
   // Money for an account that is gone is written down with no credit, so it can be found and refunded.
-  assert.deepEqual(pay.grant('acct_gone','stripe','stripe:cs_2',500),{granted:false,credits:0});
-  assert.throws(()=>pay.grant(me.id,'stripe','stripe:cs_3',0),PayError);
+  assert.deepEqual(await pay.grant('acct_gone','stripe','stripe:cs_2',500),{granted:false,credits:0});
+  await assert.rejects(()=>pay.grant(me.id,'stripe','stripe:cs_3',0),PayError);
 });
 
-test('a Stripe event counts only when Stripe signed it, recently, for a paid pack at the right price',()=>{
-  const {pay,signIn,credit}=setup(),me=signIn('a@example.com'),start=credit(me.id),secret='whsec_test',now=T0;
+test('a Stripe event counts only when Stripe signed it, recently, for a paid pack at the right price',async ()=>{
+  const {pay,signIn,credit}=setup(),me=await signIn('a@example.com'),start=await credit(me.id),secret='whsec_test',now=T0;
   const session=(over:object={})=>({type:'checkout.session.completed',data:{object:{id:'cs_test_1',mode:'payment',payment_status:'paid',currency:'usd',amount_total:1000,metadata:{account:me.id,pack:'pack-10'},...over}}});
   const sign=(body:string,t=Math.floor(now/1000),key=secret)=>`t=${t},v1=${createHmac('sha256',key).update(`${t}.${body}`).digest('hex')}`;
   const body=JSON.stringify(session());
@@ -67,11 +67,11 @@ test('a Stripe event counts only when Stripe signed it, recently, for a paid pac
   const event=stripeEvent(body,'v0=junk,'+sign(body),secret,now);
   assert.ok(event);
   for(const bad of [session({payment_status:'unpaid'}),session({amount_total:100}),session({currency:'eur'}),session({mode:'subscription'}),session({metadata:{account:me.id,pack:'pack-999'}}),{type:'charge.succeeded',data:{object:{}}},null])
-    assert.equal(pay.settleStripe(bad).granted,false);
-  assert.equal(credit(me.id),start);
-  assert.deepEqual(pay.settleStripe(event),{granted:true,credits:500});
-  assert.equal(pay.settleStripe(event).granted,false,'Stripe sends events more than once');
-  assert.equal(credit(me.id),start+500);
+    assert.equal((await pay.settleStripe(bad)).granted,false);
+  assert.equal(await credit(me.id),start);
+  assert.deepEqual(await pay.settleStripe(event),{granted:true,credits:500});
+  assert.equal((await pay.settleStripe(event)).granted,false,'Stripe sends events more than once');
+  assert.equal(await credit(me.id),start+500);
 });
 
 test('the card page is asked for with the pack and the account, and only a Stripe address is accepted',async()=>{
@@ -88,8 +88,8 @@ test('the card page is asked for with the pack and the account, and only a Strip
 });
 
 test('a USDC transfer is matched by its exact amount, confirmed on the chain, and counted once',async()=>{
-  const {pay,signIn,credit,wait}=setup(),me=signIn('a@example.com'),other=signIn('b@example.com'),start=credit(me.id);
-  const ask=pay.intent(me.id,packOf('pack-5')!,chain),units=unitsOf(ask.amount);
+  const {pay,signIn,credit,wait}=setup(),me=await signIn('a@example.com'),other=await signIn('b@example.com'),start=await credit(me.id);
+  const ask=await pay.intent(me.id,packOf('pack-5')!,chain),units=unitsOf(ask.amount);
   assert.match(ask.amount,/^5\.00\d{4}$/);assert.ok(units>5_000_000&&units<5_010_000);
   assert.deepEqual([ask.address,ask.network,ask.chain_id,ask.credits],[PAY_TO,'Base',8453,250]);
   const when=T0+60_000;
@@ -103,38 +103,38 @@ test('a USDC transfer is matched by its exact amount, confirmed on the chain, an
   await assert.rejects(()=>pay.claim(me.id,ask.intent,TX,chain,node({units,when:T0-3_600_000}).fetcher),/not made during/,'an old transfer of the same amount');
   const down=(async()=>new Response('x',{status:502})) as unknown as typeof fetch;
   await assert.rejects(()=>pay.claim(me.id,ask.intent,TX,chain,down),/not answering/);
-  assert.equal(credit(me.id),start,'nothing was added by any refused claim');
+  assert.equal(await credit(me.id),start,'nothing was added by any refused claim');
   wait(120_000);
   const good=node({units,when});
   assert.deepEqual(await pay.claim(me.id,ask.intent,TX.toUpperCase().replace('0X','0x'),chain,good.fetcher),{granted:true,credits:250,already:false});
   assert.deepEqual(good.calls,['eth_getTransactionReceipt','eth_blockNumber','eth_getBlockByNumber']);
-  assert.equal(credit(me.id),start+250);
+  assert.equal(await credit(me.id),start+250);
   assert.deepEqual(await pay.claim(me.id,ask.intent,TX,chain,good.fetcher),{granted:false,credits:0,already:true});
   // The same transaction cannot pay for a second request, even one of the same size.
-  const again=pay.intent(me.id,packOf('pack-5')!,chain);
+  const again=await pay.intent(me.id,packOf('pack-5')!,chain);
   await assert.rejects(()=>pay.claim(me.id,again.intent,TX,chain,node({units:unitsOf(again.amount),when}).fetcher),/already used/);
-  assert.equal(credit(me.id),start+250);
-  for(let i=0;i<4;i++)pay.intent(other.id,PACKS[0],chain);
-  pay.intent(other.id,PACKS[0],chain);
-  assert.throws(()=>pay.intent(other.id,PACKS[0],chain),/several payments waiting/);
+  assert.equal(await credit(me.id),start+250);
+  for(let i=0;i<4;i++)await pay.intent(other.id,PACKS[0],chain);
+  await pay.intent(other.id,PACKS[0],chain);
+  await assert.rejects(()=>pay.intent(other.id,PACKS[0],chain),/several payments waiting/);
 });
 
-test('spend covered by a purchase does not use up the trial budget',()=>{
-  const {store,pay,signIn}=setup(),buyer=signIn('a@example.com'),guest=signIn('b@example.com');
-  const spend=(owner:string,micros:number)=>{
-    const p=store.save({id:'p_'+owner+micros,owner,title:'t',brief:'',audience:'',tone:'',colors:'',format:'16:9',directions:[],shots:[],messages:[],createdAt:'',updatedAt:''} as never);
-    return store.approve(store.quote(owner,p.id,'image','m',{},micros).id,owner,5_000_000);
+test('spend covered by a purchase does not use up the trial budget',async ()=>{
+  const {store,pay,signIn}=setup(),buyer=await signIn('a@example.com'),guest=await signIn('b@example.com');
+  const spend=async (owner:string,micros:number)=>{
+    const p=await store.save({id:'p_'+owner+micros,owner,title:'t',brief:'',audience:'',tone:'',colors:'',format:'16:9',directions:[],shots:[],messages:[],createdAt:'',updatedAt:''} as never);
+    return store.approve((await store.quote(owner,p.id,'image','m',{},micros)).id,owner,5_000_000);
   };
-  spend(guest.id,4_000_000);
-  assert.equal(store.exposureMicros(),4_000_000);
-  assert.throws(()=>spend(guest.id,2_000_000),/trial budget/);
+  await spend(guest.id,4_000_000);
+  assert.equal(await store.exposureMicros(),4_000_000);
+  await assert.rejects(()=>spend(guest.id,2_000_000),/trial budget/);
   // The buyer has paid for 500 credits (5 USD of generation), so the same request goes through for them.
-  pay.grant(buyer.id,'stripe','stripe:cs_9',1000);
-  assert.equal(store.exposureMicros(buyer.id,2_000_000),4_000_000);
-  spend(buyer.id,2_000_000);
-  assert.equal(store.protectedMicros(),6_000_000);assert.equal(store.exposureMicros(),4_000_000);
+  await pay.grant(buyer.id,'stripe','stripe:cs_9',1000);
+  assert.equal(await store.exposureMicros(buyer.id,2_000_000),4_000_000);
+  await spend(buyer.id,2_000_000);
+  assert.equal(await store.protectedMicros(),6_000_000);assert.equal(await store.exposureMicros(),4_000_000);
   // Past what they paid for, their spend counts against the trial budget again.
-  assert.equal(store.exposureMicros(buyer.id,3_500_000),4_500_000);
-  assert.throws(()=>spend(buyer.id,4_500_000),/trial budget/);
-  assert.throws(()=>spend(guest.id,2_000_000),/trial budget/,'a guest still cannot spend past the cap');
+  assert.equal(await store.exposureMicros(buyer.id,3_500_000),4_500_000);
+  await assert.rejects(()=>spend(buyer.id,4_500_000),/trial budget/);
+  await assert.rejects(()=>spend(guest.id,2_000_000),/trial budget/,'a guest still cannot spend past the cap');
 });

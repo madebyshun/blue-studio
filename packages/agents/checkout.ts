@@ -50,17 +50,13 @@ export async function prepare(b:Brief,id:string){
 }
 export const services={settings,prepare,facilitate,store};
 function reserve(s:Store,key:string,nonce:string,cap:number){
-  let committed=false;
-  s.db.exec('BEGIN IMMEDIATE');
-  try{
-    if(!Number.isSafeInteger(cap)||cap<=0||cap+s.protectedMicros()>budgetMicros())return false;
-    const inserted=s.db.prepare("INSERT OR IGNORE INTO agent_orders VALUES(?,?,'running',NULL,NULL,?)").run(key,nonce,Date.now());
+  return s.db.tx(async()=>{
+    if(!Number.isSafeInteger(cap)||cap<=0||cap+await s.protectedMicros()>budgetMicros())return false;
+    const inserted=await s.db.run("INSERT INTO agent_orders VALUES(?,?,'running',NULL,NULL,?) ON CONFLICT DO NOTHING",key,nonce,Date.now());
     if(!inserted.changes)return false;
-    s.db.prepare("INSERT INTO ledger VALUES(?,?,'protected')").run('agent:'+key,cap);
-    s.db.exec('COMMIT');
-    committed=true;
+    await s.db.run("INSERT INTO ledger VALUES(?,?,'protected')",'agent:'+key,cap);
     return true;
-  }finally{if(!committed)s.db.exec('ROLLBACK');}
+  });
 }
 export async function checkout(req:Request,svc=services){
   let b:Brief;
@@ -86,8 +82,7 @@ export async function checkout(req:Request,svc=services){
   const conflict=()=>reply(409,{error:'order_locked',action:'Reconcile before any new authorization'});
   try{
     const s=svc.store();
-    s.db.exec('CREATE TABLE IF NOT EXISTS agent_orders(id TEXT PRIMARY KEY,nonce TEXT UNIQUE,state TEXT,output TEXT,receipt TEXT,created INTEGER)');
-    const prior=s.db.prepare('SELECT * FROM agent_orders WHERE nonce=?').get(nonce);
+    const prior=await s.db.get('SELECT * FROM agent_orders WHERE nonce=?',nonce);
     if(prior){
       if(prior.id!==order||prior.state!=='paid')return conflict();
       return reply(200,JSON.parse(String(prior.output)),{'PAYMENT-RESPONSE':String(prior.receipt)});
@@ -96,15 +91,15 @@ export async function checkout(req:Request,svc=services){
     const verified=await svc.facilitate('verify',input);
     if(verified.isValid!==true||verified.payer?.toLowerCase()!==auth.from.toLowerCase())return deny();
     const task=await svc.prepare(b,config.model);
-    if(!reserve(s,order,nonce,task.capMicros))return conflict();
+    if(!await reserve(s,order,nonce,task.capMicros))return conflict();
     const {art,photo}=await task.run();
     const output={...pack(b,direction.parse(art),photo),orderId:order,network,delivery:'testnet',briefDigest:digest(JSON.stringify(b)),nextRelease:{name:'plan_next_release',arguments:b}};
-    s.db.prepare("UPDATE agent_orders SET state='settling',output=? WHERE id=?").run(JSON.stringify(output),order);
+    await s.db.run("UPDATE agent_orders SET state='settling',output=? WHERE id=?",JSON.stringify(output),order);
     const result=await svc.facilitate('settle',input);
     if(result.success!==true||result.network!==network||result.payer?.toLowerCase()!==auth.from.toLowerCase()||
       !/^0x[0-9a-f]{64}$/i.test(result.transaction))return conflict();
     const receipt=encode(result);
-    s.db.prepare("UPDATE agent_orders SET state='paid',receipt=? WHERE id=?").run(receipt,order);
+    await s.db.run("UPDATE agent_orders SET state='paid',receipt=? WHERE id=?",receipt,order);
     return reply(200,output,{'PAYMENT-RESPONSE':receipt});
   }catch{return reply(503,{error:'unconfirmed',action:'Retry only the identical request and payment header. Never sign again until reconciled.'});}
 }

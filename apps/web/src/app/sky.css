@@ -1,6 +1,6 @@
 /* ==========================================================================
    Blue Sky — the single Blew visual system (loaded last).
-   Cobalt sky · halftone clouds · paper cream · coral accent · riso grain · asterisk.
+   Warm white and warm near-black, one scale of grays, cobalt kept for links, labels and the mark.
    ========================================================================== */
 :root{
   --sky-cobalt:#0d47ff;
@@ -8,14 +8,14 @@
   --sky-blue:#3f7bf6;
   --sky-mist:#9cc0fa;
   --sky-tint:#eaf1ff;
-  --sky-paper:#fbf6ec;
-  --sky-paper-2:#f4ecdc;
+  --sky-paper:#fbfaf9;
+  --sky-paper-2:#f3f1ef;
   --sky-coral:#ff6a3d;
   --sky-sage:#9db36b;
-  --sky-ink:#0e1a3a;
-  --sky-ink-2:#3a4766;
-  --sky-muted:#6b7590;
-  --sky-line:#e6dfcf;
+  --sky-ink:#0f0f0f;
+  --sky-ink-2:#45423f;
+  --sky-muted:#686460;
+  --sky-line:#e7e3de;
   --sky-night:#070d1f;
   --sky-night-2:#0c1630;
   --sky-night-line:#1b2747;
@@ -71,7 +71,7 @@
 /* Logo: serif wordmark with italic "studio" and coral asterisk. */
 .blue-wordmark{display:inline-flex;align-items:center;font-size:inherit;color:inherit;line-height:1}
 .blue-wordmark svg{display:block;height:.95em;width:auto}
-/* On cobalt, the mark turns white so the front tile does not sink into the background. */
+/* On a dark panel the mark keeps its blue tile with a white line. */
 .gal-hero .blue-mark,.wall-page .blue-mark,.studio-heritage .blue-mark{--mark-ink:#fff;--mark-fill:#0d47ff}
 html[data-theme=light] .wall-page .blue-mark{--mark-ink:#10162b;--mark-fill:#4f8dff}
 html[data-theme=dark] .ag:not(.wall-page) :is(.ag-nav,.door) .blue-mark,html[data-theme=dark] .ag.door>.ag-brand .blue-mark{--mark-ink:#fff;--mark-fill:#0d47ff}

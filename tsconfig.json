@@ -24,7 +24,8 @@
     "apps/**/*.tsx",
     "packages/**/*.ts",
     "tests/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    ".railway/*.ts"
   ],
   "exclude": [
     "node_modules",

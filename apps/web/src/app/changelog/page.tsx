@@ -13,6 +13,10 @@ export default function Changelog(){
   return <InfoPage title="What’s new" intro="What changed, newest first. Blew is a local alpha, so things move every week.">
     <section>
       <h2>December 14, 2026</h2>
+      <p><b>A calmer look.</b> Every page now uses one quiet set of colors: warm near-black in dark mode, warm white in light mode. Buttons are rounded and plain, and blue is kept for links and small labels.</p>
+      <p><b>A new front page.</b> The front page now says what Blew is for: making posts like the teams you follow, with your name on them. It shows what the models cost, how a real post becomes yours, the price check before anything runs, and an example conversation with an assistant. The wall itself, with search and filters, is under <Link href="/inspiration">Inspiration</Link>.</p>
+      <p><b>Opening in small groups.</b> Blew can now take sign-ups before it opens. You join a list with your email, keep making posts, logos and brand kits for free, and get one email when your credits for pictures are ready.</p>
+      <p><b>About the posts.</b> A new <Link href="/about-posts">page</Link> says whose the posts on the wall are, what Blew keeps of them, and how to have one taken down.</p>
       <p><b>Light and dark, everywhere.</b> Every page now comes in both. They follow your system setting, and the sun or moon in the top bar switches and remembers your choice.</p>
       <p><b>A calmer Create page.</b> While a picture is being made you see a frame in its shape, the seconds, and a Stop button. If you leave and come back, the page picks the picture up again. A price always matches what is typed now, and Cmd or Ctrl + Enter asks for it.</p>
       <p><b>Easier to get around.</b> On a phone the top bar shows every page. Inspiration keeps your search and filters when you open a post and come back, and you can share a filtered view by its address. Buttons and links are easier to tap, and there is a “Skip to content” link for keyboards.</p>

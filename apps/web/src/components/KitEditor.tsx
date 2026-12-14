@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {count} from './Count';
+import JoinList from './JoinList';
 import {BACKS,COVERS,FACES,LOCKUPS,MARKS,avatar,board,brandBoard,brandFiles,cover,identity,kit,loadFace,missing,type Back,type Cover,type Face,type FaceName,type Identity,type Lockup,type Mark} from '../../../../packages/agents/profile';
 import {uri,useBrand} from './brand';
 
@@ -57,13 +59,14 @@ export default function KitEditor({start,view:first,close}:{start:Identity;view:
       for(const f of files){zip.file(f.name,f.svg);zip.file(f.name.replace('.svg','.png'),await png(f.svg,f.width,f.height));}
       // Rules for a coding agent: a design guide, tokens and a stylesheet in this brand.
       for(const f of brandFiles(good))zip.file('for-your-coding-agent/'+f.name,f.text);
-      save(await zip.generateAsync({type:'blob'}),files.find(f=>f.part==='logo')!.name.replace('-logo-color.svg','-brand-kit.zip'));setNote('Saved');
+      save(await zip.generateAsync({type:'blob'}),files.find(f=>f.part==='logo')!.name.replace('-logo-color.svg','-brand-kit.zip'));setNote('Saved');kept();
     }catch{setNote('Saving failed. Try one file.');}
   }
+  const [saved,setSaved]=useState(false),kept=()=>{count('save');setSaved(true);};
   async function one(part:'avatar'|'cover'){
     if(!face)return;
     const f=kit(good,face).find(x=>x.part===part)!;
-    try{save(await png(f.svg,f.width,f.height),f.name.replace('.svg','.png'));}catch{setNote('Saving failed.');}
+    try{save(await png(f.svg,f.width,f.height),f.name.replace('.svg','.png'));kept();}catch{setNote('Saving failed.');}
   }
   const pick=<K extends 'mark'|'face'|'lockup'|'back'|'cover'>(key:K,label:string,values:readonly Identity[K][],names:Record<string,string>)=>
     <label>{label}<select value={draft[key]} onChange={e=>change({...draft,[key]:e.target.value})}>{values.map(v=><option key={v} value={v}>{names[v]}</option>)}</select></label>;
@@ -99,6 +102,7 @@ export default function KitEditor({start,view:first,close}:{start:Identity;view:
           <button className="ag-btn plain gal-wide" onClick={()=>setBrand({name:good.name,color:good.color,mark:good.mark,face:good.face})} disabled={!!error||used}>{used?'Your posts use this logo':'Use this logo in my posts'}</button>
           <button className="ag-btn plain" onClick={()=>one('avatar')} disabled={!!error||!face}>Picture PNG</button>
           <button className="ag-btn plain" onClick={()=>one('cover')} disabled={!!error||!face}>Cover PNG</button>
+          {saved&&<JoinList/>}
         </div>
       </div>
     </div>

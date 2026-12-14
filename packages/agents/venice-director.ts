@@ -4,7 +4,7 @@ import {readPhoto} from './media';
 import {z} from 'zod';
 import {catalog,estimate,request,ProviderError} from '../venice/client';
 import {store,type Store} from '../storage/db';
-import {budgetMicros,configured} from '../storage/config';
+import {budgetMicros,configured,localOnly} from '../storage/config';
 import {principles,proposals,spec} from './director';
 import {brief} from './pack';
 import {collection} from './directions';
@@ -47,7 +47,7 @@ export async function prepareDirector(data:Input){
 const reply=(status:number,body:unknown)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function direct(req:Request,service:{prepare:typeof prepareDirector;store:()=>Store;enabled:()=>boolean}={prepare:prepareDirector,store,enabled:configured}){
   const host=req.headers.get('host')||'';
-  if(!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)||req.headers.get('origin')!=='http://'+host)return reply(403,{error:'Local workspace only.'});
+  if(!localOnly(host)||req.headers.get('origin')!=='http://'+host)return reply(403,{error:'Local workspace only.'});
   let input:Input;
   try{input=schema.parse(await readBody(req));}catch{return reply(400,{error:'Check your brief.'});}
   if(!input.brief.reference||(input.operation==='image'&&!input.brief.composition))return reply(400,{error:'Choose a reference and direction.'});
@@ -56,28 +56,27 @@ export async function direct(req:Request,service:{prepare:typeof prepareDirector
   try{
     const task=await service.prepare(input);
     const s=service.store(),db=s.db;
-    db.exec("CREATE TABLE IF NOT EXISTS creative_quotes(id TEXT PRIMARY KEY, fingerprint TEXT, expires INTEGER, state TEXT)");
     const fingerprint=createHash('sha256').update(JSON.stringify({...input,approval:undefined,model:task.model,cap:task.capMicros,privacy:task.privacy})).digest('hex');
     const key=input.approval;
     if(!key){
-      if(s.protectedMicros()+task.capMicros>budgetMicros())return reply(409,{error:'Insufficient remaining workspace budget.'});
+      if(await s.protectedMicros()+task.capMicros>budgetMicros())return reply(409,{error:'Insufficient remaining workspace budget.'});
       const approval=randomUUID();
-      db.prepare('INSERT INTO creative_quotes VALUES(?,?,?,?)').run(approval,fingerprint,Date.now()+300000,'open');
+      await db.run('INSERT INTO creative_quotes VALUES(?,?,?,?)',approval,fingerprint,Date.now()+300000,'open');
       return reply(200,{approval,model:task.model,privacy:task.privacy,capMicros:task.capMicros});
     }
-    db.exec('BEGIN IMMEDIATE');
+    // Claiming the approval, checking the budget and reserving happen together or not at all.
+    class Refused extends Error{}
     try{
-      const changed=db.prepare("UPDATE creative_quotes SET state='pending' WHERE id=? AND fingerprint=? AND expires>? AND state='open'").run(key,fingerprint,Date.now());
-      const unresolved=db.prepare("SELECT id FROM creative_quotes WHERE fingerprint=? AND state='pending' AND id<>?").get(fingerprint,key);
-      if(unresolved||!changed.changes||s.protectedMicros()+task.capMicros>budgetMicros()){
-        db.exec('ROLLBACK');return reply(409,{error:'Check pending runs, approval expiry and remaining budget. No new run was started.'});
-      }
-      db.prepare("INSERT INTO ledger VALUES(?,?,'protected')").run('creative:'+key,task.capMicros);
-      db.exec('COMMIT');
-    }catch(e){db.exec('ROLLBACK');throw e;}
+      await db.tx(async()=>{
+        const changed=await db.run("UPDATE creative_quotes SET state='pending' WHERE id=? AND fingerprint=? AND expires>? AND state='open'",key,fingerprint,Date.now());
+        const unresolved=await db.get("SELECT id FROM creative_quotes WHERE fingerprint=? AND state='pending' AND id<>?",fingerprint,key);
+        if(unresolved||!changed.changes||await s.protectedMicros()+task.capMicros>budgetMicros())throw new Refused();
+        await db.run("INSERT INTO ledger VALUES(?,?,'protected')",'creative:'+key,task.capMicros);
+      });
+    }catch(e){if(e instanceof Refused)return reply(409,{error:'Check pending runs, approval expiry and remaining budget. No new run was started.'});throw e;}
     submitted=true;
     const output=await task.run();
-    db.prepare("UPDATE creative_quotes SET state='completed' WHERE id=?").run(key);
+    await db.run("UPDATE creative_quotes SET state='completed' WHERE id=?",key);
     return reply(200,output);
   }catch(err){return reply(503,{providerStatus:err instanceof ProviderError?err.status:undefined,error:submitted?'Outcome unresolved. Budget remains reserved. Reconcile before retrying.':'Quote unavailable. Check the catalog and workspace.'});}
 }

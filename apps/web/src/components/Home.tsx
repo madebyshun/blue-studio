@@ -1,94 +1,134 @@
 import Link from 'next/link';
 import {findInput,findModels} from '../../../../packages/agents/models';
-import {PICTURED} from '../../../../packages/agents/references';
-import {trialCredits} from '../../../../packages/platform/accounts';
-import {store} from '../../../../packages/storage/db';
-import {usageTotals} from '../../../../packages/storage/usage';
+import {BRANDS,PICTURED} from '../../../../packages/agents/references';
+import {earlyAccess,trialCredits} from '../../../../packages/platform/accounts';
 import AgentNav,{AgentFoot} from './AgentNav';
-import PostTile from './PostTile';
+import {Demo,Remade} from './Front';
+import Tabs from './Tabs';
 
-// What Blew does, in the order a visitor needs it: make, edit, choose a model, then the ready-made workflows.
-const DOES:[string,string,string,string][]=[
-  ['Make a picture','Describe a subject, a setting and the light. Pick a model and a shape, see the price, then run it.','/create','Open Create'],
-  ['Edit or enlarge a picture','Add a photo or use one you made. Say the one thing to change and the rest stays as it is, or make it two or four times larger.','/create?mode=edit','Edit a picture'],
-  ['Choose a model','Every model Venice serves, with its price and privacy level, and which ones run here today.','/models','Browse models'],
-  ['Use it from your assistant or your code','Claude, ChatGPT, Codex and Cursor get the same tools over MCP, and your own code can call them with a key.','/mcp','Connect it']
-];
-const WORKFLOWS:[string,string,string][]=[
-  ['Launch posts','Start from a real post by a team you know. A Venice text model writes yours from one sentence of news, with your exact numbers.','/inspiration'],
-  ['Brand kit','A logo, a brand board, a profile picture and an X cover. Say what you do and Venice drafts the first version.','/kit']
-];
-// Real runs on this server, with the prompt that made each one. Clicking one opens Create with that prompt filled in.
-const MADE:[string,string,string,string?][]=[
-  ['cursor-cloud','A cloud shaped like a mouse pointer over green hills','One white cloud shaped like a computer mouse arrow pointer floating in a deep clear blue sky above smooth rolling green hills, playful and surreal, bright clean daylight, minimal composition, wide photograph'],
-  ['crt-hill','An old television alone on a green hill','An old beige CRT television with a softly glowing pale blue screen sitting alone on top of a smooth rounded green hill, deep saturated blue sky with a few small puffy white clouds, clean minimal composition, bright midday light, nostalgic and calm, wide photograph'],
-  ['monitor-garden','Old monitors in a meadow, each showing the sky','A small pile of old beige computer monitors overgrown with wildflowers and tall grass in a sunny green meadow, each screen showing blue sky and clouds, soft daylight, hopeful and nostalgic, wide photograph'],
-  ['pixel-hill','A green hill breaking into small squares','A smooth green grassy hill under a deep blue sky, the right edge of the hill breaking apart into small square green and white blocks that float up into the air, surreal digital dissolve, clean and minimal, wide picture','Z-Image Turbo, 1.1 credits'],
-  ['yellow-cabin','A small yellow cabin under one huge cloud','A tiny butter yellow wooden cabin with a red door standing alone on a wide windswept green slope, one enormous soft white cumulus cloud filling the sky behind it, pastel dreamy light, wide photograph','Z-Image Turbo, 1.1 credits'],
-  ['phone-meadow','A rotary telephone on a stool in an endless meadow','A vintage cream rotary telephone resting on a small wooden stool in the middle of an endless green meadow, its curly cord trailing into the grass, deep blue sky with small clouds, quiet and surreal, wide photograph','Z-Image Turbo, 1.1 credits'],
-  ['field-sky','A figure in tall grass under a wide open sky','A lone person seen from behind standing in tall green grass on a hilltop, looking up at an enormous deep blue sky with drifting white clouds, wind moving the grass, soft morning light, cinematic wide shot, quiet and hopeful'],
-  ['cloud-sea','Sunrise over a sea of clouds, one tree on the ridge','Sunrise breaking over a sea of clouds seen from a grassy mountain ridge, long golden rays of light, one small tree on the ridge, vast and peaceful, soft haze, wide landscape photograph'],
-  ['meadow-door','An open door in a meadow, sky beyond it','A plain white wooden door standing open and alone in a green meadow, and through the doorway a bright sky full of soft glowing clouds, surreal and calm, clear daylight, wide photograph'],
-  ['mirror-lake','A rowboat on a still lake at dawn','A still mountain lake at dawn reflecting a pink and pale blue sky like a mirror, thin mist drifting over the water, one small wooden rowboat floating alone, dreamy pastel light, wide landscape photograph'],
-  ['moon-hill','Someone sitting on a hill before a rising moon','A person sitting cross-legged on a grassy hill seen from behind, facing an enormous glowing full moon rising at dusk, deep blue and violet sky, soft silhouettes of distant hills, still and quiet, wide photograph'],
-  ['forest-light','Morning light through a misty forest path','A narrow footpath through a quiet forest with broad beams of morning sunlight falling through mist between tall trees, moss and ferns on the ground, calm and sacred mood, wide photograph'],
-  ['firefly-field','Fireflies over wildflowers at blue hour','A meadow of tall wildflowers at blue hour filled with hundreds of tiny glowing fireflies, a faint band of stars above, deep blue and violet tones, dreamy soft focus, wide landscape photograph'],
-  ['hill-laptop','A laptop on a hill of wildflowers under a wide blue sky','Rolling green hills covered in small wildflowers under a huge clear gradient blue sky, one open laptop glowing softly on top of the nearest hill, dreamy soft focus in the foreground, bright spring light, wide banner composition with empty sky on the left'],
-  ['chrome-chair','A chrome chair in a field of daisies','A polished chrome chair standing alone in a sunlit grassy field dotted with tiny white daisies, the blue sky and clouds reflected on the metal, soft blurred background, editorial photograph, calm and surreal, wide composition']
-];
+type Found=Awaited<ReturnType<typeof findModels>>;
+const KINDS:[task:'image'|'edit'|'video'|'upscale',tab:string][]=[['image','Pictures'],['edit','Edits'],['video','Clips'],['upscale','Enlarge']];
 const count=(n:number)=>n.toLocaleString('en');
+const cost=(p:unknown)=>{const v=p as {credits?:number;credits_from?:number}|undefined;return v?.credits!==undefined?`${v.credits} ${v.credits===1?'credit':'credits'}`:v?.credits_from!==undefined?`from ${v.credits_from} credits`:'quoted per run';};
 
-/** The front page: what Blew is, what it runs on, and the real numbers so far. */
+/** The front page is the marketing page: what Blew is, what it costs and how to start. The wall of posts has its own page, Inspiration. */
 export default async function Home(){
-  // Both are read live. If Venice's catalog is slow, the numbers that depend on it are left out, never guessed.
-  const venice=await Promise.race([findModels(findInput.parse({runs_here:true,limit:25})).catch(()=>undefined),new Promise<undefined>(r=>setTimeout(r,2500))]);
-  const used=usageTotals(store()),here=venice?.models.filter(m=>m.runs_here)??[];
-  return <main className="ag wall-page">
+  const early=earlyAccess(),trial=trialCredits();
+  // Read live from Venice's public catalog, one list for each kind of work. If Venice is slow, the model section and its numbers are left out, never guessed.
+  const lists=await Promise.race([Promise.all(KINDS.map(([task])=>findModels(findInput.parse({task,limit:8})))).catch(()=>undefined),new Promise<undefined>(r=>setTimeout(r,2500))]) as Found[]|undefined;
+  const catalog=lists?.[0].venice_catalog,here=lists?Object.values(lists[0].runs_here).flat().length:undefined;
+  const FAQ:[string,string][]=[
+    ['What is Blew?','A tool for launch posts and the pictures in them. It keeps real posts from teams people recognise, redraws any of them with your name, color and logo, and makes or edits pictures on models served by Venice.'],
+    ['What is free?','Browsing the posts, remaking one with your brand, logos and brand kits. None of that needs an account.'],
+    ['What costs credits?','Pictures, edits and short clips. Each one shows its price first and nothing runs until you accept it. One credit covers one US cent.'],
+    ['Do I need an assistant?','No. Everything works on this site. Connecting Claude, ChatGPT, Codex or Cursor lets you ask for the same things in a chat.'],
+    early?['When can I make pictures?','Blew is opening in small groups. Join the list with your email and you get one email when your credits are ready.']
+      :['How do I start making pictures?',trial>0?`Sign in with your email. New accounts start with ${trial} credits. There is no password and no card.`:'Sign in with your email. There is no password and no card.'],
+    ['Which models does it use?','Models served by Venice, made by different companies. A model is switched on here only after a measured run on this server. Venice does not endorse Blew.'],
+    ['Whose are the posts?','Each post belongs to the team that made it and loads from X. Being shown here is not an endorsement of Blew.']
+  ];
+  return <main className="ag wall-page mk">
+    {early&&<p className="mk-bar">Blew is opening in small groups. <Link href="/sign-in">Join the list</Link></p>}
     <div className="wall-top"><AgentNav/></div>
-    <section className="hm-hero">
-      <div>
-        <p className="hm-kicker">Images on Venice’s models</p>
-        <h1>Make the picture. <em>Change one thing.</em></h1>
-        <p>Blew makes and edits images on models served by Venice. Pick a model, see the price, then run it, from this site or from your assistant.</p>
-        <p className="hm-cta"><Link className="ag-btn" href="/create">Start creating</Link><Link className="ag-btn line" href="/mcp">Connect your assistant</Link></p>
-        <p className="hm-small">New accounts start with {trialCredits()} credits. No password, no card, no API key.</p>
+    <section className="mk-hero">
+      <img src="/brand/samples/meadow-monitor.webp" width={1344} height={752} alt="An old beige computer overgrown with wildflowers in a spring meadow, its screen showing blue sky" fetchPriority="high"/>
+      <div className="mk-hero-in">
+        <Link className="mk-pill" href="/inspiration">{PICTURED.length} real posts from {BRANDS.length} teams</Link>
+        <h1>Make posts like the teams you follow.</h1>
+        <Tabs className="mk-start" label="Where to start" labels={['On the web','From your assistant']} panels={[
+          <p key="web"><b>Start from a real post</b><Link className="ag-btn" href="/inspiration">See the posts</Link></p>,
+          <p key="mcp"><b>Blew MCP</b><Link className="ag-btn" href="/mcp">Connect your assistant</Link></p>
+        ]}/>
+        <p className="mk-also">{earlyAccess()?<>Browsing and remaking are free. Pictures are opening in small groups. <Link href="/sign-in">Join the list</Link></>:trial>0?`Browsing and remaking are free. New accounts start with ${trial} credits for pictures.`:'Browsing and remaking are free, with no account.'}</p>
       </div>
-      <div className="hm-pair">
-        <figure><img src="/brand/samples/meadow-day.webp" width={1280} height={716} alt="An old beige computer on a wooden desk in a green meadow under a blue sky"/><figcaption><b>Made</b> with Flux 2 Pro on Venice. 3.2 credits.</figcaption></figure>
-        <figure><img src="/brand/samples/meadow-dusk.webp" width={1280} height={720} alt="The same computer and desk in the same meadow, now under a pink sunset sky"/><figcaption><b>One change:</b> “golden hour, pink and orange sky”. FireRed on Venice. 4.2 credits.</figcaption></figure>
-      </div>
+      <p className="mk-credit">Made in Blew with Flux 2 Pro on Venice, 3.2 credits</p>
     </section>
-    <ul className="hm-facts">
-      {venice&&<li><b>{count(venice.venice_catalog)}</b><span>models in Venice’s catalog</span></li>}
-      {venice&&<li><b>{here.length}</b><span>switched on here</span></li>}
-      <li><b>{count(used.images+used.edits+used.upscales+used.cutouts)}</b><span>pictures made, edited and enlarged</span></li>
-      <li><b>{count(used.tokens)}</b><span>tokens run on Venice text models</span></li>
-      <li><b>{count(used.videos)}</b><span>short clips</span></li>
+    <ul className="mk-stats">
+      <li><span>Real posts</span><b>{count(PICTURED.length)}</b></li>
+      <li><span>Teams on the wall</span><b>{count(BRANDS.length)}</b></li>
+      {catalog!==undefined&&<li><span>Models at Venice</span><b>{count(catalog)}</b></li>}
+      {here!==undefined&&<li><span>Switched on here</span><b>{count(here)}</b></li>}
     </ul>
-    <p className="hm-more"><Link href="/stats">See the numbers by day and by model</Link><Link href="/docs">Call it from your code</Link></p>
-    <section className="hm-sec"><h2>What you can do</h2>
-      <div className="hm-does">{DOES.map(([title,body,href,go])=><Link key={title} href={href}><h3>{title}</h3><p>{body}</p><span>{go}</span></Link>)}</div>
-    </section>
-    <section className="hm-sec"><h2>Made in Blew</h2>
-      <p className="hm-lead">Open skies, still water, first light. Every picture here was made on this server with a model served by Venice. Open one to start from its prompt.</p>
-      <div className="hm-made">{MADE.map(([file,alt,prompt,made])=><Link key={file} href={'/create?prompt='+encodeURIComponent(prompt)} prefetch={false}><img src={`/brand/samples/${file}.webp`} width={1280} height={716} alt={alt} loading="lazy"/><span>{alt}. <small>{made??'Flux 2 Pro, 3.2 credits'}</small></span></Link>)}</div>
-    </section>
-    {here.length>0&&<section className="hm-sec"><h2>Running here today</h2>
-      <p className="hm-lead">A model is switched on only after a measured run on this server. The price below is Venice’s, shown in credits. One credit covers one US cent of it.</p>
-      <ul className="hm-models">{here.map(m=>{const p=m.price as {credits?:number;credits_from?:number}|undefined;return <li key={m.task+m.id}><b>{m.name}</b><span>{m.task==='image'?'Makes pictures':m.task==='edit'?'Edits pictures':m.task==='upscale'?'Enlarges pictures':'Makes short clips'}</span><span>{p?.credits!==undefined?`${p.credits} ${p.credits===1?'credit':'credits'}`:p?.credits_from!==undefined?`from ${p.credits_from} credits`:'quoted per clip'}</span><span>{m.privacy}</span></li>;})}</ul>
-      <Link className="ag-btn line" href="/models">See all {count(venice!.venice_catalog)} models</Link>
+    {lists&&<section className="mk-sec" id="models">
+      <h2>{count(catalog!)} models. <span>The price first.</span></h2>
+      <Tabs className="mk-models" label="Kind of work" labels={KINDS.map(k=>k[1])} panels={lists.map((l,i)=><ul key={KINDS[i][0]}>{l.models.map(m=><li key={m.id}>
+        <span className={m.runs_here?'on':undefined}>{m.runs_here?'Runs here':'In the catalog'}</span>
+        <b>{m.name}</b><small>{cost(m.price)} · {m.privacy}</small>
+      </li>)}</ul>)}/>
+      <p className="mk-more">Prices are Venice’s, shown in credits. One credit covers one US cent. <Link href="/models">See all {count(catalog!)} models</Link></p>
     </section>}
-    <section className="hm-sec"><h2>Ready-made workflows</h2>
-      <div className="hm-does two">{WORKFLOWS.map(([title,body,href])=><Link key={title} href={href}><h3>{title}</h3><p>{body}</p><span>Open</span></Link>)}</div>
+    <section className="mk-split">
+      <div>
+        <Link className="mk-eye" href="/inspiration">Inspiration</Link>
+        <h2>Start from a real post. <span>Then make it yours.</span></h2>
+        <p>Blew keeps launch, funding and hiring posts from teams people recognise. Pick one and get it back with your own name on it.</p>
+        <ul>
+          <li>{PICTURED.length} posts picked by hand, each with a note on why it works</li>
+          <li>Search by brand, topic or look</li>
+          <li>The same structure with your name, color and logo</li>
+          <li>Wide, square and story sizes, as PNG and as SVG you can still edit</li>
+        </ul>
+        <p className="mk-go"><Link className="ag-btn" href="/inspiration">See the posts</Link><Link className="ag-btn line" href="/kit">Set your brand</Link></p>
+      </div>
+      <div className="mk-panel"><Remade/></div>
     </section>
-    <section className="hm-sec"><h2>Learn from real posts</h2>
-      <p className="hm-lead">{PICTURED.length} posts from teams you know, each with a note on why it works.</p>
-      <div className="hm-wall">{PICTURED.slice(0,6).map(r=><PostTile key={r.id} r={r}/>)}</div>
-      <Link className="ag-btn line" href="/inspiration">See all {PICTURED.length} posts</Link>
+    <section className="mk-split flip">
+      <div>
+        <Link className="mk-eye" href="/create">Create</Link>
+        <h2>Make the picture. <span>Change one thing.</span></h2>
+        <p>Pictures and edits run on models served by Venice. You pick the model and the shape, and you see what it costs before it runs.</p>
+        <ul>
+          <li>Describe a subject, a setting and the light</li>
+          <li>Pick a model and a shape, from wide to story</li>
+          <li>Change one thing in a photo and keep the rest</li>
+          <li>Make a picture two or four times larger</li>
+        </ul>
+        <p className="mk-go"><Link className="ag-btn" href="/create">Open Create</Link><Link className="ag-btn line" href="/models">Browse models</Link></p>
+      </div>
+      <div className="mk-panel"><div className="mk-pair">
+        <figure><img src="/brand/samples/meadow-day.webp" width={1280} height={716} alt="An old beige computer on a wooden desk in a green meadow under a blue sky" loading="lazy"/><figcaption><b>Made</b> with Flux 2 Pro. 3.2 credits.</figcaption></figure>
+        <figure><img src="/brand/samples/meadow-dusk.webp" width={1280} height={720} alt="The same computer and desk in the same meadow, now under a pink sunset sky" loading="lazy"/><figcaption><b>One change:</b> “golden hour, pink and orange sky”. FireRed, 4.2 credits.</figcaption></figure>
+      </div></div>
     </section>
-    <section className="hm-sec hm-money"><h2>You see the price first</h2>
-      <p className="hm-lead">Every picture, edit and clip starts as a quote. Nothing runs until you accept it, and the server checks your credits again at that moment. If Venice refuses a request, the credits come back.</p>
+    <section className="mk-dark">
+      <Link className="mk-eye" href="/privacy">Price and privacy</Link>
+      <h2>The price, <span>before anything runs.</span></h2>
+      <p>Paid work starts as a quote. That holds on this site, from an assistant and from your own code.</p>
+      <div className="mk-dark-in">
+        <ul>
+          <li><b>A quote first</b><span>Every picture, edit and clip starts as a price in credits. One credit covers one US cent.</span></li>
+          <li><b>Nothing runs until you say yes</b><span>The server checks your credits again at that moment, also when an assistant asks.</span></li>
+          <li><b>Credits come back</b><span>If Venice refuses a request, the credits are returned.</span></li>
+          <li><b>Your files stay yours</b><span>Links to them expire, and you can delete single files or the whole account.</span></li>
+        </ul>
+        <div className="mk-quote" aria-label="An example quote">
+          <small>Example quote</small>
+          <b>1 wide picture</b>
+          <dl><dt>Model</dt><dd>Flux 2 Pro, served by Venice</dd><dt>Price</dt><dd>3.2 credits</dd><dt>Status</dt><dd>Nothing has run yet</dd></dl>
+          <p><span>Approve</span><span>Cancel</span></p>
+        </div>
+      </div>
     </section>
-    <AgentFoot note="Models are served by Venice and made by different companies. Venice does not endorse Blew. Posts in the wall belong to their authors."/>
+    <section className="mk-sec">
+      <Link className="mk-eye" href="/mcp">Blew MCP</Link>
+      <h2>Ask for it in plain words. <span>From the assistant you already use.</span></h2>
+      <p className="mk-lead">Connect Claude, ChatGPT, Codex or Cursor once. Your assistant gets the same posts, the same tools and the same price check.</p>
+      <Demo/>
+      <div className="mk-two">
+        <Link href="/mcp"><b>Connect an assistant</b><span>One address, then you sign in with your email. There is no API key to paste.</span><i>Open the connect page</i></Link>
+        <Link href="/docs"><b>Call it from your code</b><span>One address and one key. Find a model, get a price, make or edit a picture, fetch the result.</span><i>Read the API page</i></Link>
+      </div>
+    </section>
+    <section className="mk-sec">
+      <h2>From a real post to yours. <span>Three steps.</span></h2>
+      <ol className="mk-steps">
+        <li><b>Study</b><span>Open a post from a team you follow and read why it works: where the number sits, what is left empty, what is cropped.</span></li>
+        <li><b>Set your brand</b><span>Your name, color and logo, once. A brand kit gives you a logo, a profile picture and a cover if you have none.</span></li>
+        <li><b>Remake</b><span>Get the post back in the same structure with your words, then make the picture for it if you want one.</span></li>
+      </ol>
+    </section>
+    <section className="wall-faq split"><h2>Frequently asked questions.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='Whose are the posts?'&&<> <Link href="/about-posts">About the posts</Link></>}</p></details>)}</div></section>
+    <div className="fr-end"><h2>Make posts like the teams you follow.</h2><p>Start from {PICTURED.length} real posts. Browsing and remaking are free.</p><p className="mk-go"><Link className="ag-btn" href="/inspiration">See the posts</Link><Link className="ag-btn line" href="/mcp">Connect your assistant</Link></p></div>
+    <AgentFoot note="Posts belong to their authors and load from X. Models are served by Venice and made by different companies. Venice does not endorse Blew."/>
   </main>;
 }

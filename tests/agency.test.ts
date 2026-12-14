@@ -41,7 +41,7 @@ test('a second independent quote cannot retry an unresolved identical provider r
  const q1=await (await post()).json(),q2=await (await post()).json();
  assert.equal((await post(q1.approval)).status,503);
  assert.equal((await post(q2.approval)).status,409);
- assert.equal(runs,1);assert.equal(s.protectedMicros(),1000);
+ assert.equal(runs,1);assert.equal(await s.protectedMicros(),1000);
 });
 
 import {dispatch} from '../packages/agents/mcp';

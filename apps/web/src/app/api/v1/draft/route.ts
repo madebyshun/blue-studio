@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {WRITER_SAYS,WriterOff,draftInput,draftPost} from '../../../../../../../packages/agents/writer';
 import {allow} from '../../../../../../../packages/platform/site';
+import {store} from '../../../../../../../packages/storage/db';
+import {countStep} from '../../../../../../../packages/storage/funnel';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -23,6 +25,7 @@ export async function POST(req:Request){
   }catch{return reply(400,{error:'Write one or two sentences of news, and check the brand name.'});}
   try{
     const {post,by}=await draftPost(data,'web:'+who);
+    await countStep(store(),'draft');
     return reply(200,{post,written_by:by});
   }catch(e){
     if(e instanceof WriterOff)return reply(e.why==='answer'?422:503,{error:WRITER_SAYS[e.why].replace(/ ?Use create_post[^.]*\.| ?Write the words yourself and call create_post\./g,'').trim()});

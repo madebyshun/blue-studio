@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import {DATA} from '../storage/config';
+import {DATA,exposed} from '../storage/config';
 import {store} from '../storage/db';
 import {Accounts} from './accounts';
 import {Payments} from './payments';
@@ -20,7 +20,8 @@ export function publicOrigin(env:NodeJS.ProcessEnv=process.env){
 export function siteOrigin(host:string|null|undefined){
   const pub=publicOrigin();
   if(pub)return pub;
-  return host&&LOCAL_HOST.test(host)?'http://'+host:undefined;
+  // A server that answers other machines has no local address: a Host header saying localhost proves nothing there.
+  return host&&!exposed()&&LOCAL_HOST.test(host)?'http://'+host:undefined;
 }
 export const MCP_PATH='/api/v1/mcp';
 export const SESSION_COOKIE='bs_session';
@@ -31,6 +32,8 @@ export function signingSecret(){
   if(key)return key;
   const given=process.env.BLUE_STUDIO_AUTH_SECRET;
   if(given){if(given.length<32)throw new Error('BLUE_STUDIO_AUTH_SECRET must have at least 32 characters');return key=given;}
+  // A server without a disk of its own cannot keep a key file, and each copy would make a different one.
+  if(process.env.VERCEL)throw new Error('Set BLUE_STUDIO_AUTH_SECRET (32 characters or more) on Vercel');
   const file=path.join(DATA,'signing.key');
   fs.mkdirSync(DATA,{recursive:true,mode:0o700});
   try{fs.writeFileSync(file,randomBytes(32).toString('hex'),{flag:'wx',mode:0o600});}catch(e){if((e as NodeJS.ErrnoException).code!=='EEXIST')throw e;}
@@ -38,11 +41,16 @@ export function signingSecret(){
 }
 
 export const mailReady=()=>Boolean(process.env.BLUE_STUDIO_RESEND_KEY&&process.env.BLUE_STUDIO_MAIL_FROM);
-export async function sendCode(email:string,code:string){
-  const r=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10_000),headers:{Authorization:'Bearer '+process.env.BLUE_STUDIO_RESEND_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({from:process.env.BLUE_STUDIO_MAIL_FROM,to:[email],subject:`${code} is your Blew code`,text:`Your sign-in code is ${code}\n\nIt works for ten minutes. If you didn’t ask for it, ignore this email.`})}).catch(()=>null);
+type Send=(url:string,init:RequestInit)=>Promise<{ok:boolean}>;
+async function sendMail(to:string,subject:string,text:string,send:Send=fetch){
+  const r=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(10_000),headers:{Authorization:'Bearer '+process.env.BLUE_STUDIO_RESEND_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({from:process.env.BLUE_STUDIO_MAIL_FROM,to:[to],subject,text})}).catch(()=>null);
   if(!r?.ok)throw new Error('The email could not be sent. Try again in a minute.');
 }
+export const sendCode=(email:string,code:string,send?:Send)=>sendMail(email,`${code} is your Blew code`,`Your sign-in code is ${code}\n\nIt works for ten minutes. If you didn’t ask for it, ignore this email.`,send);
+/** The one email someone on the list gets: their credits are ready. Sent only when the operator runs the grant with --notify. */
+export const sendReady=(email:string,credits:number,origin:string,send?:Send)=>sendMail(email,'Your Blew credits are ready',
+  `You asked to be told when Blew opened for you. It has: ${credits} credits are on your account.\n\nSign in with this email at ${origin}/create\n\nOne credit covers one US cent of a picture’s price, and you see the price before anything runs. This is the only email we send about the list.`,send);
 
 const buckets=new Map<string,{n:number;until:number}>();
 /** Per-process limit for calls that cost CPU but no credits. */

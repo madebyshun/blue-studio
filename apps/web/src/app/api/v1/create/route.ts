@@ -16,7 +16,7 @@ export async function POST(req:Request){
   const body=await req.json().catch(()=>null) as {tool?:unknown;args?:unknown}|null,tool=typeof body?.tool==='string'?body.tool:'';
   const args=body?.args&&typeof body.args==='object'&&!Array.isArray(body.args)?body.args:{};
   if(!OPEN.includes(tool)&&!SIGNED.includes(tool))return reply(404,{error:'Not found'});
-  const account=accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
+  const account=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
   if(SIGNED.includes(tool)&&!account)return reply(401,{error:'Sign in first.'});
   if(!allow('create:'+(account?.id??'open'),60))return reply(429,{error:'Too many requests. Wait a minute.'});
   const result=await callTool(tool,args,account?{account,scopes:['design','generate'],origin}:undefined);

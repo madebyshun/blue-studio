@@ -18,7 +18,7 @@ export default function AgentNav({here,children,skip}:{here?:Here;children?:Reac
 export function AgentFoot({note}:{note?:string}){
   return <footer className="ag-foot">
     <p>{note}</p>
-    <p><Link href="/">Blew</Link><Link href="/create">Create</Link><Link href="/models">Models</Link><Link href="/inspiration">Inspiration</Link><Link href="/kit">Brand kit</Link><Link href="/docs">API</Link><Link href="/stats">Stats</Link><Link href="/changelog">What’s new</Link><a href="/SKILL.md">SKILL.md</a><Link href="/privacy">Privacy</Link></p>
+    <p><Link href="/">Blew</Link><Link href="/create">Create</Link><Link href="/models">Models</Link><Link href="/inspiration">Inspiration</Link><Link href="/kit">Brand kit</Link><Link href="/docs">API</Link><Link href="/stats">Stats</Link><Link href="/changelog">What’s new</Link><a href="/SKILL.md">SKILL.md</a><Link href="/about-posts">About the posts</Link><Link href="/privacy">Privacy</Link></p>
   </footer>;
 }
 /** One small task on a page of its own: sign in, connect, upload. */

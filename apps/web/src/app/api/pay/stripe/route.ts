@@ -10,6 +10,6 @@ export async function POST(req:Request){
   if(Number(req.headers.get('content-length')||0)>262_144)return new Response(null,{status:413});
   const event=stripeEvent(await req.text(),req.headers.get('stripe-signature'),process.env.STRIPE_WEBHOOK_SECRET);
   if(!event)return new Response(null,{status:400});
-  payments().settleStripe(event);
+  await payments().settleStripe(event);
   return Response.json({received:true});
 }

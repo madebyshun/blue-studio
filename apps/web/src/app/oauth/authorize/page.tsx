@@ -21,7 +21,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
   const resource=q('resource')||origin+MCP_PATH;
   const problem=q('response_type')!=='code'?'unsupported_response_type':q('code_challenge_method')!=='S256'||!/^[\w-]{43}$/.test(q('code_challenge'))?'invalid_request':resource!==origin+MCP_PATH?'invalid_target':'';
   if(problem)redirect(back({error:problem}));
-  const account=accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
+  const account=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
   if(!account){
     const p=new URLSearchParams(Object.entries(raw).filter((e):e is [string,string]=>typeof e[1]==='string'));
     redirect('/sign-in?next='+encodeURIComponent('/oauth/authorize?'+p));
@@ -36,7 +36,7 @@ export default async function Page({searchParams}:{searchParams:Promise<Query>})
       <input type="hidden" name="allow_design" value="1"/>
       <ul className="door-list">
         <li><b>Design posts and see your files</b><span>Posts, photos, images and videos in this account.</span></li>
-        <li><label><input type="checkbox" name="allow_generate" value="1" defaultChecked/><span><b>Generate images and video</b><span>Spends your credits, {creditsLeft({account,scopes:[],origin})} left. Your assistant is told to ask you before each one.</span></span></label></li>
+        <li><label><input type="checkbox" name="allow_generate" value="1" defaultChecked/><span><b>Generate images and video</b><span>Spends your credits, {await creditsLeft({account,scopes:[],origin})} left. Your assistant is told to ask you before each one.</span></span></label></li>
       </ul>
       <p className="door-to">You’ll go back to <strong>{local?(to.protocol==='http:'?to.hostname:to.protocol.slice(0,-1)):to.hostname}</strong>.{local&&' That’s an app on this computer, so continue only if you just started this yourself.'}</p>
       <button className="ag-btn">Connect</button>

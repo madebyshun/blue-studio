@@ -8,8 +8,8 @@ import {fetchPublicJson} from './storage';
  */
 export async function resolveClient(store:Accounts,id:string,fetchDoc:(url:string)=>Promise<unknown>=fetchPublicJson):Promise<Client|undefined>{
   if(!isMetadataClient(id))return store.client(id);
-  const kept=store.metadataClient(id);
+  const kept=await store.metadataClient(id);
   if(kept?.fresh)return kept.client;
-  try{return store.adopt(id,await fetchDoc(id));}
+  try{return await store.adopt(id,await fetchDoc(id));}
   catch{return kept?.client;}
 }
