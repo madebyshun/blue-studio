@@ -1,9 +1,9 @@
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import {DATA,exposed} from '../storage/config';
+import {DATA,exposed,localOnly} from '../storage/config';
 import {store} from '../storage/db';
-import {Accounts} from './accounts';
+import {Accounts,type Account} from './accounts';
 import {Payments} from './payments';
 
 let shared:Accounts|undefined;
@@ -30,6 +30,14 @@ export function siteOrigin(host:string|null|undefined){
 export function fromOurPages(action:string,origin:string|null,host:string|null,base:string|undefined){
   if(!base||!origin)return false;
   return origin===base||(action==='join'||action==='me')&&!!host&&origin==='https://'+host;
+}
+/** The operator's address from the settings. Quotes, spaces or a name around it are ignored, because a dashboard or a terminal can leave them in. */
+export const operatorEmail=(env:NodeJS.ProcessEnv=process.env)=>/[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+/.exec(env.BLUE_STUDIO_OPERATOR_EMAIL??'')?.[0].toLowerCase()??'';
+/** The person who runs this server: in public, only the signed-in account whose email the server names. On this computer, whoever sits at it. */
+export function operates(account:Account|undefined,host:string|null|undefined,env:NodeJS.ProcessEnv=process.env){
+  if(!publicOrigin(env))return localOnly(host,env);
+  const owner=operatorEmail(env);
+  return !!owner&&account?.email===owner;
 }
 export const MCP_PATH='/api/v1/mcp';
 export const SESSION_COOKIE='bs_session';

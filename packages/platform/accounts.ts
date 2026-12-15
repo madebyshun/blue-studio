@@ -124,13 +124,34 @@ export class Accounts{
     if(!Number.isInteger(credits)||credits<1||credits>500)throw new Error('Credits must be a whole number from 1 to 500.');
     if(!Number.isInteger(people)||people<1||people>10_000)throw new Error('The number of people must be from 1 to 10000.');
     return this.tx(async()=>{
-      const next=await this.db.all('SELECT a.id,a.email FROM waitlist w JOIN accounts a ON a.id=w.account WHERE w.granted IS NULL ORDER BY w.joined,a.id LIMIT ?',people) as {id:string;email:string}[];
-      for(const a of next){
-        await this.db.run('UPDATE accounts SET credit=credit+? WHERE id=?',credits*CREDIT_MICROS,a.id);
-        await this.db.run('UPDATE waitlist SET granted=? WHERE account=?',this.clock(),a.id);
-      }
-      return next.map(a=>({id:a.id,email:a.email}));
+      return this.letIn((await this.next(people)).map(a=>a.id),credits);
     });
+  }
+  /** The people who have waited longest, in order. Reading this changes nothing. */
+  async next(people:number):Promise<{id:string;email:string;joined:number}[]>{
+    const rows=await this.db.all('SELECT a.id,a.email,w.joined FROM waitlist w JOIN accounts a ON a.id=w.account WHERE w.granted IS NULL ORDER BY w.joined,a.id LIMIT ?',people) as {id:string;email:string;joined:number}[];
+    return rows.map(r=>({id:r.id,email:r.email,joined:Number(r.joined)}));
+  }
+  /** One person by email, for the operator only: a visitor is never told whether an email is known. */
+  async find(rawEmail:string){return this.byEmail(this.address(rawEmail));}
+  /** Gives credits to exactly these people. Anyone already let in is passed over, so sending the same list twice gives nothing twice. */
+  async letIn(ids:string[],credits:number):Promise<{id:string;email:string}[]>{
+    if(!Number.isInteger(credits)||credits<1||credits>500)throw new Error('Credits must be a whole number from 1 to 500.');
+    return this.tx(async()=>{
+      const done:{id:string;email:string}[]=[];
+      for(const id of new Set(ids)){
+        const a=await this.account(id);
+        if(!a||!(await this.db.run('UPDATE waitlist SET granted=? WHERE account=? AND granted IS NULL',this.clock(),id)).changes)continue;
+        await this.db.run('UPDATE accounts SET credit=credit+? WHERE id=?',credits*CREDIT_MICROS,id);
+        done.push({id,email:a.email});
+      }
+      return done;
+    });
+  }
+  /** Credit that people hold and have not used: what Venice could still be asked to do on this server's bill. */
+  async unusedMicros(){
+    const held=await this.db.get('SELECT COALESCE(SUM(GREATEST(a.credit-COALESCE(u.v,0),0)),0) n FROM accounts a LEFT JOIN (SELECT s.owner,SUM(l.reserved) v FROM ledger l JOIN spend s ON s.job_id=l.job_id WHERE l.state!=\'released\' GROUP BY s.owner) u ON u.owner=a.id') as {n:number};
+    return Number(held.n);
   }
   async session(token:string|undefined){
     if(!token)return;

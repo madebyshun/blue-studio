@@ -15,6 +15,7 @@ const {Store}=await import('../packages/storage/db');
 const {STEPS,PAGE_STEPS,countStep,funnelByDay,funnelTotals}=await import('../packages/storage/funnel');
 const {localOnly}=await import('../packages/storage/config');
 const site=await import('../packages/platform/site');
+const people=await import('../packages/platform/people');
 const count=await import('../apps/web/src/app/api/v1/count/route');
 const {dropLines}=await import('../scripts/remove-reference');
 const read=(f:string)=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
@@ -72,6 +73,54 @@ test('the list takes an email from any address of this site, and nothing else do
   for(const action of ['start','verify','consent','sign-out','delete-file','delete-account'])assert.equal(site.fromOurPages(action,'https://'+old,old,base),false,action);
   for(const bad of ['https://evil.example','http://'+old,'null',null])assert.equal(site.fromOurPages('join',bad,old,base),false,String(bad));
   assert.equal(site.fromOurPages('join','https://'+old,old,undefined),false);
+});
+
+test('only the operator may let people in, and a Host header cannot pretend to be this computer',()=>{
+  const pub={BLUE_STUDIO_SITE_URL:'https://blew.example',BLUE_STUDIO_OPERATOR_EMAIL:' Boss@Example.com '} as unknown as NodeJS.ProcessEnv,who=(email:string)=>({id:'acct_x',email,created:0,creditMicros:0});
+  assert.equal(site.operates(who('boss@example.com'),'blew.example',pub),true);
+  for(const email of ['someone@example.com','boss@example.com.evil.example',''])assert.equal(site.operates(who(email),'blew.example',pub),false,email);
+  assert.equal(site.operates(undefined,'localhost:3107',pub),false);
+  // A dashboard or a terminal can leave quotes, a name or a line break around the address.
+  for(const raw of ['"boss@example.com"',"'Boss@example.com'\n",'The Boss <boss@example.com>'])assert.equal(site.operates(who('boss@example.com'),'blew.example',{...pub,BLUE_STUDIO_OPERATOR_EMAIL:raw}),true,raw);
+  for(const raw of ['','y','boss','@example.com'])assert.equal(site.operates(who(raw),'blew.example',{...pub,BLUE_STUDIO_OPERATOR_EMAIL:raw}),false,raw);
+  // No name set: nobody is the operator, not even an account with an empty email.
+  assert.equal(site.operates(who(''),'blew.example',{BLUE_STUDIO_SITE_URL:'https://blew.example'} as unknown as NodeJS.ProcessEnv),false);
+  assert.equal(site.operates(undefined,'localhost:3107',{} as NodeJS.ProcessEnv),true);
+  assert.equal(site.operates(undefined,'localhost:3107',{BLUE_STUDIO_HOST:'0.0.0.0'} as unknown as NodeJS.ProcessEnv),false,'a server that answers other machines is never local');
+  const route=read('apps/web/src/app/api/people/[action]/route.ts');
+  assert.ok(route.indexOf("!operates(me,host)")>0&&route.indexOf("!operates(me,host)")<route.indexOf('lookInput.safeParse'),'checked before anything is read');
+  assert.match(route,/req\.headers\.get\('origin'\)!==base/);assert.match(read('apps/web/src/app/people/page.tsx'),/if\(!operates\([^\n]+\{\n    if\(!me\)redirect\([^\n]+\n[^}]*    notFound\(\);\n  \}/);
+});
+
+test('letting people in: look first, then exactly that list, once',async()=>{
+  const s=new Store(memoryDb()),a=new Accounts(s.db,()=>tick+=1_000);
+  await early(async()=>{for(const n of ['one','two','three'])await a.joinList(n+'@example.com');});
+  const seen=await people.look(a,s,people.lookInput.parse({next:2,credits:100}));
+  assert.deepEqual(seen.people.map(p=>p.email),['one@example.com','two@example.com']);assert.equal(seen.most,2);assert.equal(seen.over,false);
+  assert.deepEqual(await a.line(),{waiting:3,granted:0},'looking changes nothing');
+  const body=people.letInInput.parse({ids:seen.people.map(p=>p.id),credits:100,notify:true}),told:string[]=[];
+  const tell=async(email:string)=>{if(email.startsWith('two'))throw new Error('refused');told.push(email);};
+  const first=await people.letIn(a,body,tell,0);
+  assert.deepEqual(first,{people:['one@example.com','two@example.com'],credits:100,already:0,sent:1,failed:['two@example.com']});
+  // A second press names the same two people, so nobody else gets in, nobody is paid twice and nobody is emailed again.
+  assert.deepEqual(await people.letIn(a,body,tell,0),{people:[],credits:100,already:2,sent:0,failed:[]});
+  assert.deepEqual(told,['one@example.com']);assert.deepEqual(await a.line(),{waiting:1,granted:2});
+  assert.equal((await a.account(seen.people[0].id))!.creditMicros,100*CREDIT_MICROS);
+  assert.deepEqual(await people.money(a,s),{cap:5,used:0,unused:2});
+  // By email: known and waiting, already in, not on the list.
+  assert.equal((await people.look(a,s,{email:' Three@Example.com ',credits:400})).over,true,'2 USD held and 4 more pass a cap of 5');
+  await assert.rejects(people.look(a,s,{email:'one@example.com',credits:1}),(e:any)=>e.status===409);
+  await assert.rejects(people.look(a,s,{email:'nobody@example.com',credits:1}),(e:any)=>e.status===404);
+  for(const bad of [{next:0,credits:1},{next:51,credits:1},{next:1,credits:0},{next:1,credits:501},{next:1.5,credits:1},{email:'a@example.com',next:1,credits:1},{}])assert.equal(people.lookInput.safeParse(bad).success,false,JSON.stringify(bad));
+  for(const bad of [{ids:[],credits:1,notify:false},{ids:['x'],credits:1,notify:false},{ids:body.ids,credits:501,notify:false},{ids:body.ids,credits:1}])assert.equal(people.letInInput.safeParse(bad).success,false);
+});
+
+test('when mail is too slow, the people not told are named and keep their credits',async()=>{
+  const a=fresh();
+  await early(async()=>{for(const n of ['one','two'])await a.joinList(n+'@example.com');});
+  const ids=(await a.next(2)).map(p=>p.id),done=await people.letIn(a,{ids,credits:5,notify:true},async()=>{},0,-1);
+  assert.deepEqual([done.people.length,done.sent,done.failed],[2,0,['one@example.com','two@example.com']]);
+  for(const id of ids)assert.equal((await a.account(id))!.creditMicros,5*CREDIT_MICROS);
 });
 
 test('joining stops at a flood',async()=>early(async()=>{

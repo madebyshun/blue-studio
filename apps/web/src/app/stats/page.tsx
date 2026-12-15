@@ -1,9 +1,9 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {cookies} from 'next/headers';
+import {cookies,headers} from 'next/headers';
 import {store} from '../../../../../packages/storage/db';
 import {STEPS,STEP_NAMES,funnelByDay,funnelTotals} from '../../../../../packages/storage/funnel';
-import {SESSION_COOKIE,accounts,publicOrigin} from '../../../../../packages/platform/site';
+import {SESSION_COOKIE,accounts,operates} from '../../../../../packages/platform/site';
 import {usageByDay,usageByModel,usageTotals} from '../../../../../packages/storage/usage';
 import AgentNav,{AgentFoot} from '../../components/AgentNav';
 
@@ -19,8 +19,7 @@ const WHAT={text:'Writing',image:'Pictures',edit:'Edits',upscale:'Enlarging',cut
 export default async function Stats(){
   // The way in is the operator's own business: shown on this computer, and in public only to the account whose email the server names.
   const read=async()=>{
-    const owner=(process.env.BLUE_STUDIO_OPERATOR_EMAIL??'').trim().toLowerCase(),me=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
-    const mine=publicOrigin()?!!owner&&me?.email===owner:true;
+    const me=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value),mine=operates(me,(await headers()).get('host'));
     const way=mine?funnelTotals(await funnelByDay(store(),14)):undefined,line=mine?await accounts().line():undefined;
     const db=store(),total=await usageTotals(db),days=await usageByDay(db,14),models=await usageByModel(db);
     return {mine,way,line,total,days,models};
@@ -65,7 +64,7 @@ export default async function Stats(){
         <p>Only you see this part. The last 14 days, each step counted once per browser tab. A step holds one number per day and nothing about who took it, so it cannot follow a person from one step to the next.</p>
         <table className="st-models"><thead><tr><th>Step</th><th>Times</th><th>Per 100 visits</th></tr></thead>
           <tbody>{STEPS.map(s=><tr key={s}><td>{STEP_NAMES[s]}</td><td>{count(way[s])}</td><td>{s==='visit'||!way.visit?'':(way[s]/way.visit*100).toFixed(1)}</td></tr>)}</tbody></table>
-        <p className="st-note">The list: {count(line.waiting)} waiting, {count(line.granted)} let in. Browsers that send Do Not Track or Global Privacy Control are not counted.</p>
+        <p className="st-note">The list: {count(line.waiting)} waiting, {count(line.granted)} let in. <Link href="/people">Let people in</Link>. Browsers that send Do Not Track or Global Privacy Control are not counted.</p>
       </section>}
       <section><h2>How this is counted</h2>
         <p>One row is written when a call to Venice finishes: the kind of work, the model, the number of pictures and the tokens Venice reported. Prompts, pictures and replies are never written. Work from before this count existed was carried over from the job list without its token counts, because they were not recorded then. See the <Link href="/models">models</Link> these ran on.</p>

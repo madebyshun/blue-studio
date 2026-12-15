@@ -10,7 +10,7 @@ export const metadata:Metadata={
 };
 // Written by hand when something ships. Counts come from the code, so they cannot go stale.
 export default function Changelog(){
-  return <InfoPage title="What’s new" intro="What changed, newest first. Blew is a local alpha, so things move every week.">
+  return <InfoPage title="What’s new" intro="What changed, newest first. Blew is still being built, so things move every week.">
     <section>
       <h2>December 15, 2026</h2>
       <p><b>Blew has an address.</b> The site now lives at useblew.xyz. Older links lead there.</p>

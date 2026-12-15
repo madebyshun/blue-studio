@@ -8,7 +8,7 @@ export const metadata:Metadata={
 };
 
 export default function Privacy(){
-  return <InfoPage title="Privacy" intro="What we store, what leaves Blew, and how to delete it. This describes the local alpha as it runs today.">
+  return <InfoPage title="Privacy" intro="What we store, what leaves Blew, and how to delete it. This describes Blew as it runs today.">
     <section>
       <h2>Your account</h2>
       <p>We store your email, the apps you connected, your credit use, and the posts, photos, images and videos you make. Sign-in codes, tokens and keys are stored only as hashes.</p>
@@ -46,6 +46,6 @@ export default function Privacy(){
       <h2>The local workspace</h2>
       <p>Projects made in the Studio workspace stay on the computer that runs it. A browser cookie identifies them, so clearing cookies can disconnect you from a project. Delete project removes its records and media.</p>
     </section>
-    <section><p>Last updated December 14, 2026.</p></section>
+    <section><p>Last updated December 15, 2026.</p></section>
   </InfoPage>;
 }

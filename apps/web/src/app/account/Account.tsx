@@ -6,7 +6,7 @@ import {post} from '../../components/account-api';
 type File={id:string;type:string;label:string;created:string;link:string;png?:string};
 type Pay={card:boolean;usdc?:string;rate:number;packs:{id:string;usd:number;credits:number}[];purchases:{provider:string;usd:number;credits:number;at:number}[]};
 type Ask={intent:string;amount:string;address:string;network:string;credits:number;expires_at:string};
-type Props={pay:Pay;email:string;waiting?:boolean;credits:number;trial:number;files:File[];connections:{id:string;name:string;last:number;scopes:string[]}[];keys:{id:string;preview:string;name:string;created:number}[]};
+type Props={operator?:boolean;pay:Pay;email:string;waiting?:boolean;credits:number;trial:number;files:File[];connections:{id:string;name:string;last:number;scopes:string[]}[];keys:{id:string;preview:string;name:string;created:number}[]};
 const day=(v:string|number)=>new Date(v).toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'});
 async function payCall<T=any>(action:string,body:object):Promise<T>{
   const r=await fetch('/api/pay/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>null);
@@ -49,7 +49,7 @@ function Credits({pay}:{pay:Pay}){
     {pay.purchases.length>0&&<ul className="acc-rows">{pay.purchases.map((p,i)=><li key={i}><b>{p.credits.toLocaleString('en')} credits</b><span>{p.usd} USD {p.provider==='stripe'?'by card':'in USDC'} on {day(p.at)}</span></li>)}</ul>}
   </section>;
 }
-export default function Account({pay,email,waiting,credits,trial,files,connections,keys}:Props){
+export default function Account({operator,pay,email,waiting,credits,trial,files,connections,keys}:Props){
   const router=useRouter(),[error,setError]=useState(''),[fresh,setFresh]=useState(''),[name,setName]=useState(''),[sure,setSure]=useState(false);
   // doomed: the file whose Delete was pressed once. Deleting is for good, so it takes a second press.
   const [doomed,setDoomed]=useState<string>(),[all,setAll]=useState(false),FEW=8;
@@ -60,6 +60,7 @@ export default function Account({pay,email,waiting,credits,trial,files,connectio
   }
   return <div className="mc acc">
     <header><h1>{waiting&&!credits?'You’re on the list':`${credits} ${credits===1?'credit':'credits'} left`}</h1><p>Signed in as {email}. <button onClick={()=>act('sign-out')}>Sign out</button></p>
+      {operator&&<p>You run this server. <Link href="/people">Let people in</Link> or see the <Link href="/stats">stats</Link>.</p>}
       {waiting?<p>Blew is opening in small groups, in the order people joined. We’ll email you once, when your credits for pictures and clips are ready. Until then <Link href="/inspiration">posts</Link>, logos and <Link href="/kit">brand kits</Link> are free to make and save.</p>
         :<p>{trial?`You started with ${trial}. `:''}One credit covers one US cent of Venice’s price for a picture or a clip. Posts and references are free.</p>}</header>
     <p className="gal-error" role="alert">{error}</p>
