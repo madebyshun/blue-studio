@@ -16,7 +16,7 @@ async function payCall<T=any>(action:string,body:object):Promise<T>{
   return data;
 }
 /** Buy credits: pick a pack, then pay by card on Stripe or send an exact USDC amount on Base and have it checked. */
-function Credits({pay}:{pay:Pay}){
+function Credits({pay,waiting}:{pay:Pay;waiting?:boolean}){
   const router=useRouter(),[pack,setPack]=useState(pay.packs[1]?.id??pay.packs[0]?.id),[busy,setBusy]=useState(''),[said,setSaid]=useState(''),[ask,setAsk]=useState<Ask>(),[tx,setTx]=useState('');
   const chosen=pay.packs.find(p=>p.id===pack);
   async function go(action:'card'|'usdc'|'usdc-check'){
@@ -32,7 +32,7 @@ function Credits({pay}:{pay:Pay}){
     }catch(e){setSaid((e as Error).message);}
     setBusy('');
   }
-  if(!pay.card&&!pay.usdc)return <section id="credits"><h2>Add credits</h2><p>Buying credits is not open yet. Until then every account has its trial credits.</p></section>;
+  if(!pay.card&&!pay.usdc)return <section id="credits"><h2>Add credits</h2><p>Buying credits is not open yet. {waiting?'Your first credits come when we let you in.':'For now, use the credits you have.'}</p></section>;
   return <section id="credits"><h2>Add credits</h2><p>1 USD buys {pay.rate} credits. Credits do not expire, and a request that fails gives its credits back.</p>
     <div className="acc-packs" role="radiogroup" aria-label="How many credits">{pay.packs.map(p=><button key={p.id} role="radio" aria-checked={pack===p.id} onClick={()=>{setPack(p.id);setAsk(undefined);setSaid('');}}><b>{p.credits.toLocaleString('en')}</b><span>credits for {p.usd} USD</span></button>)}</div>
     {ask?<div className="acc-usdc">
@@ -64,7 +64,7 @@ export default function Account({operator,pay,email,waiting,credits,trial,files,
       {waiting?<p>Blew is opening in small groups, in the order people joined. We’ll email you once, when your credits for pictures and clips are ready. Until then <Link href="/inspiration">posts</Link>, logos and <Link href="/kit">brand kits</Link> are free to make and save.</p>
         :<p>{trial?`You started with ${trial}. `:''}One credit covers one US cent of Venice’s price for a picture or a clip. Posts and references are free.</p>}</header>
     <p className="gal-error" role="alert">{error}</p>
-    <Credits pay={pay}/>
+    <Credits pay={pay} waiting={waiting&&!credits}/>
     <section><h2>Files</h2>
       {files.length?<><ul className="acc-files">{(all?files:files.slice(0,FEW)).map(f=><li key={f.id}>
         <a href={f.png??f.link} target="_blank" rel="noreferrer">{f.type==='video'?<video src={f.link} muted playsInline preload="metadata"/>:<img src={(f.png??f.link)+'&thumb'} alt="" loading="lazy"/>}</a>
