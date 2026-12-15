@@ -12,6 +12,9 @@ export const metadata:Metadata={
 export default function Changelog(){
   return <InfoPage title="What’s new" intro="What changed, newest first. Blew is a local alpha, so things move every week.">
     <section>
+      <h2>December 15, 2026</h2>
+      <p><b>A page for every topic and every brand.</b> Launches, funding, hiring and the other topics each have a page of their own, and so does every brand on the wall, with all of its posts and a note on what to borrow from each. The footer now lists every page.</p>
+      <p><b>Models on the front page.</b> The list of models and what they cost is now a section of the front page, so the separate Models page is gone. Its old address leads there.</p>
       <h2>December 14, 2026</h2>
       <p><b>A calmer look.</b> Every page now uses one quiet set of colors: warm near-black in dark mode, warm white in light mode. Buttons are rounded and plain, and blue is kept for links and small labels.</p>
       <p><b>A new front page.</b> The front page now says what Blew is for: making posts like the teams you follow, with your name on them. It shows what the models cost, how a real post becomes yours, the price check before anything runs, and an example conversation with an assistant. The wall itself, with search and filters, is under <Link href="/inspiration">Inspiration</Link>.</p>
@@ -36,7 +39,7 @@ export default function Changelog(){
       <p><b>Enlarge a picture.</b> Make any picture two or four times larger on the Create page or from your assistant, with the price shown first.</p>
       <p><b>API and stats.</b> <Link href="/docs">Call Blew from your own code</Link> with a personal key, and <Link href="/stats">see what has run on Venice</Link>, by day and by model.</p>
       <p><b>Create.</b> Make a picture or change one thing in a photo, right on the site. Pick a model served by Venice, see the price, then run it. <Link href="/create">Open Create</Link>.</p>
-      <p><b>Models.</b> Every model Venice serves, with its price and privacy level, and which ones run here today. <Link href="/models">Browse models</Link>.</p>
+      <p><b>Models.</b> Every model Venice serves, with its price and privacy level, and which ones run here today. <Link href="/#models">Browse models</Link>.</p>
       <p><b>A new front page.</b> Blew now opens on making and editing pictures. The wall of real posts moved to <Link href="/inspiration">Inspiration</Link>.</p>
       <p><b>Draft a brand with Venice.</b> On the brand kit page, say what you do in a sentence. A Venice text model writes your one line and picks a symbol, letters, cover and color to start from.</p>
       <p><b>More image models can be switched on.</b> Blew now sizes pictures the way each Venice model expects, and can price models that charge by resolution.</p>

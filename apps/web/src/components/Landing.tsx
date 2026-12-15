@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {render,type Post} from '../../../../packages/agents/posts';
-import {BRANDS,MEDIA,PICTURED,TOPICS,TOPIC_NAMES,findReferences,starter,type Media,type Reference,type Topic} from '../../../../packages/agents/references';
+import {BRANDS,MEDIA,PICTURED,TOPICS,TOPIC_NAMES,brandPath,findReferences,starter,type Media,type Reference,type Topic} from '../../../../packages/agents/references';
 import AgentNav,{AgentFoot} from './AgentNav';
 import {drawable,uri,useBrand,useLetters,withLogo} from './brand';
 import PostTile from './PostTile';
@@ -82,7 +82,7 @@ export default function Landing(){
     </button>)}</div>
     {chosen&&<div className="wall-who">
       {chosen.avatar&&<img src={chosen.avatar} width={48} height={48} alt="" referrerPolicy="no-referrer"/>}
-      <p><b>{chosen.name}</b><span>{chosen.posts.length} {chosen.posts.length===1?'post':'posts'} on the wall</span></p>
+      <p><b><Link href={brandPath(chosen.name)} prefetch={false}>{chosen.name}</Link></b><span>{chosen.posts.length} {chosen.posts.length===1?'post':'posts'} on the wall</span></p>
       <span className="wall-who-colors" aria-hidden="true">{chosen.colors.slice(0,5).map(c=><i key={c} style={{background:c}}/>)}</span>
       <Link className="ag-btn" href={`/kit?from=${encodeURIComponent(chosen.name)}#real`}>Start your kit from {chosen.name}</Link>
       <button onClick={()=>setWho(undefined)}>Show all brands</button>

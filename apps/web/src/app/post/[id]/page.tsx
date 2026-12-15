@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {PICTURED,TOPIC_NAMES} from '../../../../../../packages/agents/references';
+import {PICTURED,TOPIC_NAMES,brandPath} from '../../../../../../packages/agents/references';
+import {TOPIC_KIND,topicPath} from '../../../../../../packages/agents/topics';
 import AgentNav,{AgentFoot} from '../../../components/AgentNav';
 import PostTile from '../../../components/PostTile';
 import Remake from './Remake';
@@ -26,14 +27,14 @@ export default async function Post({params}:Props){
     <div className="post">
       <div className="wall-stage"><Stage r={r}/></div>
       <div className="wall-info">
-        <header>{r.shot?.avatar&&<img src={r.shot.avatar} alt="" width={44} height={44} referrerPolicy="no-referrer"/>}<p><b><Link href={'/inspiration?brand='+encodeURIComponent(r.name)} prefetch={false} title={`Every post from ${r.name}`}>{r.name}</Link></b><span>@{r.handle}</span></p><Link href="/inspiration">All posts</Link></header>
+        <header>{r.shot?.avatar&&<img src={r.shot.avatar} alt="" width={44} height={44} referrerPolicy="no-referrer"/>}<p><b><Link href={brandPath(r.name)} prefetch={false} title={`Every post from ${r.name}`}>{r.name}</Link></b><span>@{r.handle}</span></p><Link href="/inspiration">All posts</Link></header>
         <h1>{r.notice}</h1>
         <p className="wall-borrow"><b>Borrow this</b>{r.borrow}</p>
         <Remake r={r}/>
       </div>
     </div>
-    {same.length>0&&<section className="post-more"><h2>More from {r.name}</h2><div>{same.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
-    {more.length>0&&<section className="post-more"><h2>More {TOPIC_NAMES[r.topic].toLowerCase()}</h2><div>{more.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
+    {same.length>0&&<section className="post-more"><h2><Link href={brandPath(r.name)} prefetch={false}>More from {r.name}</Link></h2><div>{same.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
+    {more.length>0&&<section className="post-more"><h2><Link href={topicPath(r.topic)}>More {TOPIC_KIND[r.topic]} posts</Link></h2><div>{more.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
     <AgentFoot note="Posts belong to their authors and load from X. Being here is not an endorsement of Blew. Notes are ours."/>
   </main>;
 }

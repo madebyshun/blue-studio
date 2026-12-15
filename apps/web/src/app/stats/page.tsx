@@ -18,10 +18,17 @@ const WHAT={text:'Writing',image:'Pictures',edit:'Edits',upscale:'Enlarging',cut
 /** Real counts only, read from the ledger on every visit. No account, prompt or file is in them. */
 export default async function Stats(){
   // The way in is the operator's own business: shown on this computer, and in public only to the account whose email the server names.
-  const owner=(process.env.BLUE_STUDIO_OPERATOR_EMAIL??'').trim().toLowerCase(),me=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
-  const mine=publicOrigin()?!!owner&&me?.email===owner:true;
-  const way=mine?funnelTotals(await funnelByDay(store(),14)):undefined,line=mine?await accounts().line():undefined;
-  const db=store(),total=await usageTotals(db),days=await usageByDay(db,14),models=await usageByModel(db);
+  const read=async()=>{
+    const owner=(process.env.BLUE_STUDIO_OPERATOR_EMAIL??'').trim().toLowerCase(),me=await accounts().session((await cookies()).get(SESSION_COOKIE)?.value);
+    const mine=publicOrigin()?!!owner&&me?.email===owner:true;
+    const way=mine?funnelTotals(await funnelByDay(store(),14)):undefined,line=mine?await accounts().line():undefined;
+    const db=store(),total=await usageTotals(db),days=await usageByDay(db,14),models=await usageByModel(db);
+    return {mine,way,line,total,days,models};
+  };
+  // Without its database this page has nothing true to show, so it says so instead of failing.
+  const got=await read().catch(()=>undefined);
+  if(!got)return <main className="ag wall-page"><div className="wall-top"><AgentNav/></div><div className="st"><h1>Stats</h1><p className="hm-lead">The numbers can’t be read right now. Try again in a minute.</p></div><AgentFoot/></main>;
+  const {mine,way,line,total,days,models}=got;
   const made=(d:{images:number;edits:number;upscales:number;cutouts:number;videos:number})=>d.images+d.edits+d.upscales+d.cutouts+d.videos;
   const most=Math.max(1,...days.map(made)),mostTokens=Math.max(1,...days.map(d=>d.tokens));
   const week=days.slice(7),before=days.slice(0,7),sum=(list:typeof days)=>list.reduce((n,d)=>n+made(d),0);

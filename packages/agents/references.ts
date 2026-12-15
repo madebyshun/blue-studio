@@ -4,10 +4,9 @@ import {KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Style}
 
 // Real posts, kept as links. Blew stores no copy of the text or media. The gallery shows posts with a
 // picture in reference-media.json, loaded from X’s own address. X refuses to serve clips to other sites, so those play in X’s embed. Agents can search every post: link plus our notes.
-export const TOPICS=['launch','update','funding','milestone','hiring','brand','event','partnership'] as const;
+export {TOPICS,TOPIC_NAMES,type Topic} from './topics';
+import {TOPICS,TOPIC_NAMES,type Topic} from './topics';
 export const MEDIA=['video','image','link','text'] as const;
-export type Topic=typeof TOPICS[number];
-export const TOPIC_NAMES:Record<Topic,string>={launch:'Launches',update:'Updates',funding:'Funding',milestone:'Milestones',hiring:'Hiring',brand:'Branding',event:'Events',partnership:'Partnerships'};
 export type Media=typeof MEDIA[number];
 export type Shot={src:string;w:number;h:number;avatar?:string};
 export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;look:string[];notice:string;borrow:string;start:{kind:Kind;style:Style;layout:Layout;color:string};shot?:Shot};
@@ -21,6 +20,9 @@ export const BRANDS:BrandEntry[]=[...PICTURED.reduce((m,r)=>{
   b.posts.push(r);if(!b.colors.includes(r.start.color))b.colors.push(r.start.color);
   return m.set(r.name,b);
 },new Map<string,BrandEntry>()).values()].sort((a,b)=>b.posts.length-a.posts.length||a.name.localeCompare(b.name));
+/** A brand's page address: its name in lower-case letters and digits. The test checks no two brands share one. */
+export const brandSlug=(name:string)=>name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+export const brandPath=(name:string)=>'/brand/'+brandSlug(name);
 export const postUrl=(r:Pick<Reference,'handle'|'id'>)=>`https://x.com/${r.handle}/status/${r.id}`;
 const fromX=(url?:string)=>url===undefined||url.startsWith('https://pbs.twimg.com/');
 export const validShot=(s:Shot)=>s.w>0&&s.h>0&&fromX(s.src)&&fromX(s.avatar);

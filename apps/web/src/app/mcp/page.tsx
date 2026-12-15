@@ -46,7 +46,8 @@ export default async function MCP(){
   const origin=siteOrigin((await headers()).get('host'))??'http://localhost:3107',trial=trialCredits();
   // Read live from Venice's public catalog. If Venice is slow or down, the section is simply left out.
   const venice=await Promise.race([findModels(findInput.parse({limit:1})).catch(()=>undefined),new Promise<undefined>(r=>setTimeout(r,2500))]);
-  const used=await usageTotals(store()),count=(n:number)=>n.toLocaleString('en');
+  // The count is a nicety. If the database cannot be read, the page still opens and the line is left out.
+  const used=await usageTotals(store()).catch(()=>undefined),count=(n:number)=>n.toLocaleString('en');
   const here=venice?[...venice.runs_here.image,...venice.runs_here.edit,...venice.runs_here.video]:[];
   const FAQ=[
     ['My assistant can already make images. Why connect Blew?','It can, but it starts from its own habits. Blew gives it posts picked by hand from teams people recognise, each with a note on what to borrow, so it has something real to learn from. And posts with text are drawn by Blew, not by an image model, so your words and numbers come out exactly as you wrote them.'],
@@ -83,7 +84,7 @@ export default async function MCP(){
           <li><b>{(venice.by_task.speech??0)+(venice.by_task.music??0)}</b><span>for speech and music</span></li>
           <li><b>{here.length}</b><span>switched on here{here.length>0&&here.length<=4?`: ${here.join(', ')}`:''}</span></li>
         </ul>
-        <p className="mc-burn">{used.calls?<>Run on Venice by this server so far: <b>{count(used.tokens)}</b> tokens, <b>{count(used.images)}</b> {used.images===1?'image':'images'}, <b>{count(used.edits)}</b> {used.edits===1?'edit':'edits'} and <b>{count(used.videos)}</b> {used.videos===1?'clip':'clips'}, across {used.models} {used.models===1?'model':'models'}. Runs from before this count was added are included without their tokens.</>:'Nothing has run on Venice from this server yet.'}</p>
+        {used&&<p className="mc-burn">{used.calls?<>Run on Venice by this server so far: <b>{count(used.tokens)}</b> tokens, <b>{count(used.images)}</b> {used.images===1?'image':'images'}, <b>{count(used.edits)}</b> {used.edits===1?'edit':'edits'} and <b>{count(used.videos)}</b> {used.videos===1?'clip':'clips'}, across {used.models} {used.models===1?'model':'models'}. Runs from before this count was added are included without their tokens.</>:'Nothing has run on Venice from this server yet.'}</p>}
         <p className="mc-note wide">Counts are read live from Venice’s public catalog and leave out adult models. A model is switched on here only after it has been measured on this server. Venice serves these models; it does not endorse Blew.</p>
       </section>}
       <section className="mc-sec"><h2>Change one thing, keep the rest</h2>

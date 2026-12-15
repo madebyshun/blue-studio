@@ -55,7 +55,7 @@ export default async function Home(){
         <span className={m.runs_here?'on':undefined}>{m.runs_here?'Runs here':'In the catalog'}</span>
         <b>{m.name}</b><small>{cost(m.price)} · {m.privacy}</small>
       </li>)}</ul>)}/>
-      <p className="mk-more">Prices are Venice’s, shown in credits. One credit covers one US cent. <Link href="/models">See all {count(catalog!)} models</Link></p>
+      <p className="mk-more">Prices are Venice’s, shown in credits. One credit covers one US cent. Your assistant can search all {count(catalog!)} with <code>find_models</code>.</p>
     </section>}
     <section className="mk-split">
       <div>
@@ -83,7 +83,7 @@ export default async function Home(){
           <li>Change one thing in a photo and keep the rest</li>
           <li>Make a picture two or four times larger</li>
         </ul>
-        <p className="mk-go"><Link className="ag-btn" href="/create">Open Create</Link><Link className="ag-btn line" href="/models">Browse models</Link></p>
+        <p className="mk-go"><Link className="ag-btn" href="/create">Open Create</Link><a className="ag-btn line" href="#models">See the models</a></p>
       </div>
       <div className="mk-panel"><div className="mk-pair">
         <figure><img src="/brand/samples/meadow-day.webp" width={1280} height={716} alt="An old beige computer on a wooden desk in a green meadow under a blue sky" loading="lazy"/><figcaption><b>Made</b> with Flux 2 Pro. 3.2 credits.</figcaption></figure>

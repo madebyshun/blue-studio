@@ -145,3 +145,18 @@ test('a batch of requests is refused in plain words, and broken JSON is still ca
   assert.deepEqual(await send(JSON.stringify([{jsonrpc:'2.0',id:1,method:'ping'},{jsonrpc:'2.0',id:2,method:'tools/list'}])),{code:-32600,message:'Send one request at a time. Batches are not supported.'});
   assert.equal((await send('{not json')).code,-32700);
 });
+
+test('every topic and every brand has a page address of its own',async()=>{
+  const {BRANDS,PICTURED,TOPICS,brandSlug,brandPath}=await import('../packages/agents/references');
+  const {TOPIC_KIND,TOPIC_NAMES,topicPath}=await import('../packages/agents/topics');
+  const slugs=BRANDS.map(b=>brandSlug(b.name));
+  for(const s of slugs)assert.match(s,/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.equal(new Set(slugs).size,BRANDS.length,'two brands share a page address');
+  assert.equal(brandPath('Mistral AI'),'/brand/mistral-ai');
+  for(const t of TOPICS){
+    assert.equal(topicPath(t),'/inspiration/'+t);assert.ok(TOPIC_NAMES[t]&&TOPIC_KIND[t]);
+    assert.ok(PICTURED.some(r=>r.topic===t),`no post for the ${t} page`);
+  }
+  const fs=await import('node:fs');
+  for(const f of ['apps/web/src/app/inspiration/[topic]/page.tsx','apps/web/src/app/brand/[slug]/page.tsx'])assert.match(fs.readFileSync(f,'utf8'),/not an endorsement of Blew/,f);
+});
