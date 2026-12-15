@@ -1,7 +1,7 @@
 'use client';
 import {useEffect} from 'react';
 
-type PageStep='visit'|'wall'|'post'|'save';
+type PageStep='visit'|'wall'|'post'|'save'|'offer';
 /**
  * Tells the server a step happened, once per browser tab session, so reloading does not count twice.
  * The mark that it was counted stays in this browser. A browser that sends Do Not Track or Global Privacy Control is not counted.

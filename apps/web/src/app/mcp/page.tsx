@@ -5,7 +5,7 @@ import {render,type Post} from '../../../../../packages/agents/posts';
 import {findInput,findModels} from '../../../../../packages/agents/models';
 import {BRANDS,PICTURED} from '../../../../../packages/agents/references';
 import {earlyAccess,trialCredits} from '../../../../../packages/platform/accounts';
-import {publicOrigin,siteOrigin} from '../../../../../packages/platform/site';
+import {mailReady,publicOrigin,siteOrigin} from '../../../../../packages/platform/site';
 import {store} from '../../../../../packages/storage/db';
 import {usageTotals} from '../../../../../packages/storage/usage';
 import AgentNav,{AgentFoot} from '../../components/AgentNav';
@@ -52,7 +52,7 @@ export default async function MCP(){
   const FAQ=[
     ['My assistant can already make images. Why connect Blew?','It can, but it starts from its own habits. Blew gives it posts picked by hand from teams people recognise, each with a note on what to borrow, so it has something real to learn from. And posts with text are drawn by Blew, not by an image model, so your words and numbers come out exactly as you wrote them.'],
     ['Why not just paste a post link into the chat?','Many assistants can’t open X, and a link or a screenshot only shows what a post looks like. A reference from Blew comes with the link, the kind of post it is, its look, and a note on why it works. Your assistant can then remake that structure with your brand in one step.'],
-    ['Do I need an account?',earlyAccess()?'Yes. You sign in with your email when you connect. Blew is opening in small groups: references, posts and brand kits work at once, and we email you once when your credits for images and video are ready. There’s no password and no card.':`Yes. You sign in with your email when you connect, and new accounts start with ${trial} trial credits. There’s no password and no card.`],
+    ['Do I need an account?',earlyAccess()?'Yes. You sign in with your email when you connect. References, posts and brand kits work at once. Images and video are opening in small groups, and we email you once when your credits for them are ready. There’s no password and no card.':`Yes. You sign in with your email when you connect, and new accounts start with ${trial} trial credits. There’s no password and no card.`],
     ['What does it cost?','Connecting is free. References, posts, brand kits and the model search are free too. Images, edits and video use credits, one credit per US cent.'],
     ['Can my assistant spend without asking?','No. A paid tool only returns a price. Nothing runs until a second tool approves that exact quote, and the server checks your credits again at that moment. The check is in the server, not only in a request to the assistant.'],
     ['Which models can it use?','Your assistant can search Venice’s whole catalog with find_models. A model runs here only after it has been measured on this server; the search marks those. Models are served by Venice and made by different companies.'],
@@ -67,7 +67,7 @@ export default async function MCP(){
     <AgentNav here="mcp"/>
     <div className="mc">
       <div className="mc-hero"><h1>Your assistant now knows what brands post</h1><div><p>Connect Blew and your assistant can search {PICTURED.length} real posts from {BRANDS.length} teams, remake one with your name and logo, and make or edit the picture on models served by Venice. The price is shown before anything runs.</p><p className="mc-facts"><span>Free to connect</span><span>No API key</span><span>Posts and brand kits are free</span><span>Pictures show a price first</span></p></div></div>
-      <Connect origin={origin} open={!!publicOrigin()}/>
+      <Connect origin={origin} open={!!publicOrigin()} shut={!!publicOrigin()&&!mailReady()}/>
       <section className="mc-sec"><h2>Ask in plain words</h2>
         <p className="home-lead">You don’t need to know the tool names. Here are four things you can ask, and what your assistant uses to answer.</p>
         <ol className="mc-asks">{ASKS.map(([title,ask,tools])=><li key={title}><b>{title}</b><p>{ask}</p><code>{tools}</code></li>)}</ol>

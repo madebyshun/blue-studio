@@ -13,7 +13,9 @@
 - `/SKILL.md` — how an agent should use the tools
 
 ## Pages
-- `/` — real posts to study
+- `/` — what Blew is
+- `/inspiration` — real posts to study
+- `/create` — AI creative tools on Venice’s models: make, change, animate, cut out, enlarge. Opening in small groups
 - `/privacy` — what is stored, what goes to Venice, how to delete it
 
 ## Agent-Native APIs

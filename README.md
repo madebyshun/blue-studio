@@ -10,6 +10,7 @@ Connect Blew to Claude, ChatGPT, Codex or Cursor and ask for a launch post, a pr
 - **Real posts on the home page.** A wall of launch, funding, hiring and brand posts from X. Each has its own page with a note on what to borrow, a prompt to hand to an assistant, and a layout that shares its structure.
 - **Make it yours.** A post page turns its structure into your own post: type a name and color, edit the words, save PNG or SVG.
 - **Brand kit.** The same name and color give a brand board, a logo, a profile picture and an X cover, saved one by one or as a zip. The chosen logo is drawn at the head of every post. It also writes a `DESIGN.md`, tokens and a stylesheet so a coding agent can build a site in the brand. For assistants, the tool checks the color against competitors and warns about generic choices. Logos are drawn from letter outlines, so no fonts are needed.
+- **Create.** AI creative tools that run on models served by Venice: make, change one thing, animate, cut out and enlarge. While it opens in small groups, `/create` shows a real result from each tool, the models switched on, and one field for an email.
 - **Price before every run.** Generation returns a quote first. Budgets are reserved atomically, and uncertain outcomes are never blindly retried.
 - **Command line and skills** that use the same tools.
 - **Studio workspace** at `/studio`, on your own computer only: brief, chat, images, storyboard, and a short film rendered with FFmpeg. It is no longer linked from the site.
@@ -119,7 +120,7 @@ Without Docker: install FFmpeg and Liberation Sans, set `BLUE_STUDIO_HOST=0.0.0.
 
 Each deploy takes the site down for a short moment, because the disk can only be attached to one copy at a time. To run a command on the server, such as the waiting list: `railway ssh --service blew`, then `sh scripts/server-run.sh npm run waitlist`. The wrapper runs it as the site's own user so the files on the disk stay readable.
 
-**On Vercel.** Blew keeps its data in Postgres and its files in a media store, so it also runs where there is no disk. `vercel.json` describes it: the site as Vercel Functions, and the worker as one Vercel Daemon built from `Dockerfile.worker`. This has not been deployed to Vercel yet.
+**On Vercel.** Blew keeps its data in Postgres and its files in a media store, so it also runs where there is no disk. `vercel.json` describes it: the site as Vercel Functions, and the worker as one Vercel Daemon built from `Dockerfile.worker`. The live site runs this way since December 15, 2026, at https://useblew.xyz; `www.useblew.xyz` and the older `blew-blond.vercel.app` lead there.
 
 1. Create a Vercel project from the repository, with the repository root as its root directory.
 2. Add a Neon Postgres database to the project (Storage, then Neon). It sets `DATABASE_URL`. The tables are made on the first request.
@@ -131,7 +132,7 @@ What it costs to keep running: the worker is one container that is always on, an
 
 **The database.** With no `DATABASE_URL`, Blew uses PGlite: Postgres running inside the site's own process, kept in `.bluebloom/pg`. Only one process can open it, so on this computer the site runs the worker inside itself, and scripts such as `npm run waitlist` need the site stopped first. With `DATABASE_URL` set, the site and the worker are separate processes that share that database. `npm run db:import` copies an older `.bluebloom/workspace.sqlite` across once, ledger included, so the budget cap keeps counting from where it was.
 
-**Register first.** With `BLUE_STUDIO_EARLY_ACCESS=on` a new account gets no credits and joins a list; posts, logos and brand kits stay free. `npm run waitlist` shows how many are waiting. `npm run waitlist -- grant --credits 100 --people 50 --notify` gives credits to the 50 who waited longest and sends each one email. Credits are a promise to pay Venice, so grant what the budget can carry.
+**Register first.** With `BLUE_STUDIO_EARLY_ACCESS=on` the Create page shows what the tool does and takes an email for the list, and a new account gets no credits. Joining needs no code, so the list works before the site can send mail; signing in still does. Posts, logos and brand kits stay free. `npm run waitlist` shows how many are waiting. `npm run waitlist -- grant --credits 100 --people 50 --notify` gives credits to the 50 who waited longest and sends each one email. Credits are a promise to pay Venice, so grant what the budget can carry.
 
 **Counts.** `/stats` shows the operator how many times each step happened per day: visits, posts opened, graphics saved, sign-in codes asked for, new accounts. One number per day and step, with nothing about who. On a public address only the account named in `BLUE_STUDIO_OPERATOR_EMAIL` sees it.
 

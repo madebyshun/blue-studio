@@ -50,10 +50,41 @@ export class Accounts{
   private tx<T>(work:()=>Promise<T>){return this.db.tx(work);}
   private async count(sql:string,...args:(string|number)[]){return Number((await this.db.get(sql,...args) as {n:number}).n);}
 
+  private address(raw:string){
+    const email=raw.trim().toLowerCase();
+    if(email.length>200||!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(email))throw new OAuthError('invalid_email','Enter a full email address.');
+    return email;
+  }
+  /** Makes the account for an email that has none. Call it inside a transaction. */
+  private async open(email:string):Promise<Account>{
+    // A deleted account leaves only a hash of its email, so the trial can't be claimed twice.
+    const past=await this.db.get('SELECT credit FROM account_history WHERE email_hash=?',hash(email)) as {credit:number}|undefined;
+    // While Blew is register-first, a new person gets no credits yet and joins the list in the order they arrived.
+    const waiting=!past&&earlyAccess();
+    const account={id:'acct_'+randomBytes(16).toString('hex'),email,created:this.clock(),creditMicros:past?past.credit:waiting?0:trialCredits()*CREDIT_MICROS,waiting,listed:waiting};
+    await this.db.run('INSERT INTO accounts VALUES(?,?,?,?)',account.id,account.email,account.created,account.creditMicros);
+    if(waiting)await this.db.run('INSERT INTO waitlist(account,joined) VALUES(?,?)',account.id,account.created);
+    return account;
+  }
+  /**
+   * Puts an email on the list with no code, so the list works before this server can send mail.
+   * It signs nobody in: using the account still takes a code sent to that address. Callers must give the same answer
+   * whether or not the email was known, so the form cannot be used to look people up.
+   */
+  async joinList(rawEmail:string):Promise<{fresh:boolean}>{
+    const email=this.address(rawEmail);
+    if(!earlyAccess())throw new OAuthError('list_closed','There is no list any more. Sign in to start.',409);
+    return this.tx(async()=>{
+      if(await this.byEmail(email))return {fresh:false};
+      if(await this.count('SELECT COUNT(*) n FROM waitlist WHERE joined>?',this.clock()-HOUR)>=300)throw new OAuthError('slow_down','Many people are joining right now. Try again in an hour.',429);
+      await this.open(email);
+      return {fresh:true};
+    });
+  }
+
   // Sign-in
   async startLogin(rawEmail:string){
-    const email=rawEmail.trim().toLowerCase(),now=this.clock();
-    if(email.length>200||!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/.test(email))throw new OAuthError('invalid_email','Enter a full email address.');
+    const email=this.address(rawEmail),now=this.clock();
     await this.db.run('DELETE FROM login_codes WHERE created<?',now-HOUR);
     if(await this.count('SELECT COUNT(*) n FROM login_codes WHERE email=?',email)>=5||await this.count('SELECT COUNT(*) n FROM login_codes')>=300)throw new OAuthError('slow_down','Too many codes requested. Try again in an hour.',429);
     const id=secret('lc_'),code=String(randomInt(1_000_000)).padStart(6,'0');
@@ -72,13 +103,7 @@ export class Accounts{
       if(!(await this.db.run('DELETE FROM login_codes WHERE id=?',id)).changes)throw expired;
       let account=await this.byEmail(row.email),fresh=false;
       if(!account){
-        // A deleted account leaves only a hash of its email, so the trial can't be claimed twice.
-        const past=await this.db.get('SELECT credit FROM account_history WHERE email_hash=?',hash(row.email)) as {credit:number}|undefined;
-        // While Blew is register-first, a new person gets no credits yet and joins the list in the order they arrived.
-        const waiting=!past&&earlyAccess();
-        account={id:'acct_'+randomBytes(16).toString('hex'),email:row.email,created:this.clock(),creditMicros:past?past.credit:waiting?0:trialCredits()*CREDIT_MICROS,waiting,listed:waiting};
-        await this.db.run('INSERT INTO accounts VALUES(?,?,?,?)',account.id,account.email,account.created,account.creditMicros);
-        if(waiting)await this.db.run('INSERT INTO waitlist(account,joined) VALUES(?,?)',account.id,account.created);
+        account=await this.open(row.email);
         fresh=true;
       }
       const session=secret('ss_');

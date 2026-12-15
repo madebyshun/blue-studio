@@ -35,6 +35,7 @@ export function validReference(r:Reference){
 export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',color=r.start.color):Post{
   const {kind,style,layout}=r.start,words=layout==='pair'?{headline:`${name} × Partner`,detail:'Say what the two of you made.'}:
     layout==='ledger'&&kind==='funding'?{points:['Lead investor','Second investor','Third investor'],detail:'Replace with your round.'}:
+    r.topic==='ui-ux'?{headline:'One thing is easier now',detail:'Say what changed on the screen.',label:'Interface'}:
     r.topic==='event'?{headline:'Save the date',detail:'Day, place and city',label:'Event'}:
     r.topic==='brand'?{headline:'We have a new look',detail:'Say what changed and why.',label:'New identity'}:{};
   return {...SAMPLES[kind],...words,layout,brand:{name,color,style}};
@@ -43,7 +44,7 @@ export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',colo
 const SAME:[RegExp,string][]=[
   [/\b(tuyen dung|tuyen|job|jobs|recruit\w*|career\w*)\b/g,' hiring '],[/\b(goi von|raise\w*|series|round|investor\w*)\b/g,' funding '],
   [/\b(ra mat|introduc\w*|announc\w*|release)\b/g,' launch '],[/\b(cap nhat|changelog|feature\w*|tinh nang)\b/g,' update '],
-  [/\b(cot moc|users|arr|anniversary|nguoi dung)\b/g,' milestone '],[/\b(thuong hieu|rebrand\w*|identity|logo)\b/g,' brand '],
+  [/\b(giao dien|interface\w*|ux|ui|app design|web design|screen\w*)\b/g,' ui ux '],[/\b(cot moc|users|arr|anniversary|nguoi dung)\b/g,' milestone '],[/\b(thuong hieu|rebrand\w*|identity|logo)\b/g,' brand '],
   [/\b(su kien|conference|meetup|hackathon|poster)\b/g,' event '],[/\b(hop tac|integration\w*|collab\w*)\b/g,' partnership '],
   [/\b(toi|den|black)\b/g,' dark '],[/\b(trang|white|minimalist)\b/g,' light minimal '],[/\b(anh chup|photo\w*)\b/g,' photographic '],[/\b(bieu do|graph\w*)\b/g,' chart '],[/\b(so lieu|number\w*|metric\w*)\b/g,' number ']
 ];

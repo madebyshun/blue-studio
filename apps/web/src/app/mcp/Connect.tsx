@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {useState} from 'react';
 
 const CLIENTS=['Claude','ChatGPT','Claude Code','Codex','Cursor','Other apps','Command line'] as const;
@@ -16,16 +17,16 @@ function Copy({text,label='Copy',className}:{text:string;label?:string;className
   async function copy(){try{await navigator.clipboard.writeText(text);setNote('Copied');}catch{setNote('Select and copy');}setTimeout(()=>setNote(''),2400);}
   return <button className={className} onClick={copy} aria-live="polite">{note||label}</button>;
 }
-export default function Connect({origin,open}:{origin:string;open:boolean}){
+export default function Connect({origin,open,shut}:{origin:string;open:boolean;shut?:boolean}){
   const [client,setClient]=useState<Client>(open?'Claude':'Claude Code');
   const url=origin+'/api/v1/mcp',hosted=client==='Claude'||client==='ChatGPT';
   const add='https://claude.ai/customize/connectors?'+new URLSearchParams({modal:'add-custom-connector',connectorName:'Blew',connectorUrl:url});
   const signIn:[string,string]=['Sign in with your email.','A browser page opens. There is no password and no API key to paste.'];
   const {steps,code}=({
     Claude:{code:url,steps:[['Open the connector form.','Press Add to Claude. It opens Customize, then Connectors, with the name and address filled in.'],['Review and continue.','Choose Continue, then Sign in now, and add the connector.'],signIn,['Turn it on in a chat.','In a new chat, open the + menu, choose Connectors and enable Blew.']]},
-    ChatGPT:{code:url,steps:[['Open Plugins.','Add a custom MCP server and choose OAuth. Your workspace may need developer mode or an admin’s approval.'],['Paste the address.','Name it Blew and connect.'],signIn,['Start a new chat.','Mention Blew and ask it to find a post.']]},
+    ChatGPT:{code:url,steps:[['Open Plugins in ChatGPT.','Press the plus button and choose to add a custom MCP server. A work account may need an admin’s approval.'],['Paste the address there, not in a chat.','Name it Blew and choose OAuth. In a chat the address is only text, so nothing connects.'],signIn,['Start a new chat.','Mention Blew and ask it to find a post. If ChatGPT is writing code with Codex, use the Codex steps instead.']]},
     'Claude Code':{code:'claude mcp add --transport http --scope user blew '+url,steps:[['Run this in your terminal.','It adds Blew for every project on this computer.'],['Type /mcp in a session.','Pick blew and choose to authenticate.'],signIn]},
-    Codex:{code:`codex mcp add blew --url ${url}\ncodex mcp login blew`,steps:[['Run both lines in your terminal.','The second line opens the sign-in page.'],signIn,['Start a new session.','The Blew tools are listed there.']]},
+    Codex:{code:`codex mcp add blew --url ${url}\ncodex mcp login blew`,steps:[['In the app: open Settings, then MCP servers.',`Choose Add server, then Streamable HTTP. Name it blew, paste ${url} and press Authenticate.`],['Or in a terminal: run both lines.','If the terminal doesn’t know the word codex, use the app’s settings. Codex can’t add a server to itself from a chat.'],signIn,['Start a new session.','The Blew tools are listed there.']]},
     Cursor:{code:JSON.stringify({mcpServers:{'blew':{url}}},null,2),steps:[['Add this to .cursor/mcp.json.','Use the file in your project, or the one in your home folder for every project.'],['Open Cursor’s MCP settings.','Find blew and connect.'],signIn]},
     'Other apps':{code:url,steps:[['Add a remote MCP server.','Name it blew and paste this address. Choose Streamable HTTP and OAuth if the app asks.'],signIn,['Check the tools.','If they do not appear, restart the session.']]},
     'Command line':{code:`curl -fsSL ${origin}/cli/blew.mjs -o blew.mjs\nnode blew.mjs login --server ${origin}`,steps:[['Run both lines.','For scripts and people who like a terminal. Needs Node 20.'],signIn]}
@@ -34,6 +35,7 @@ export default function Connect({origin,open}:{origin:string;open:boolean}){
   const agent=`Add the Blew MCP server to this coding agent with its own MCP command, not an install script. The server is ${url} (remote, Streamable HTTP, OAuth sign-in). In Claude Code: claude mcp add --transport http --scope user blew ${url}. In Codex: codex mcp add blew --url ${url}. Then tell me how to sign in.`;
   return <>
     <section className="mc-connect" aria-label="Connect" id="connect">
+      {shut&&<p className="mc-shut" role="note"><b>Connecting isn’t open yet.</b> Every assistant signs in with a code sent by email, and Blew can’t send those yet, so it would stop at that step. The same posts and tools are free on this site today: <Link href="/inspiration">see the posts</Link>.</p>}
       <div className="mc-tabs" role="tablist" aria-label="Your assistant">{CLIENTS.map(c=><button key={c} role="tab" aria-selected={c===client} onClick={()=>setClient(c)}>{c}</button>)}</div>
       <div className="mc-panel" role="tabpanel">
         {hosted&&!open?<p>{client} connects from the internet, and this server runs on your computer. Once it has a public https address, the {client==='Claude'?'Add to Claude button':'address to paste'} appears here. Claude Code, Codex, Cursor and the command line work now.</p>:

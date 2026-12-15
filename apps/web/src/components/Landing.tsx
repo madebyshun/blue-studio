@@ -59,7 +59,7 @@ export default function Landing(){
     <div className="wall-top"><AgentNav here="posts" skip="#wall"><input className="wall-search" type="search" aria-label="Search posts" placeholder="Search brands, topics, looks" value={query} onChange={e=>setQuery(e.target.value)}/></AgentNav></div>
     <div className="wall-hero">
       <h1>See what <em>{BRANDS.length}&nbsp;brands</em> actually&nbsp;post.</h1>
-      <p>{PICTURED.length} real launch, funding, hiring and brand posts from X. Open one to see why it works, then make it yours with your own name and logo.</p>
+      <p>{PICTURED.length} real launch, UI and UX, funding, hiring and brand posts from X. Open one to see why it works, then make it yours with your own name and logo.</p>
       <div className="wall-faces" aria-hidden="true">{FACES.map(b=><img key={b.name} src={b.avatar} width={40} height={40} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none';}}/>)}<span>+{BRANDS.length-FACES.length}</span></div>
       <p><Link className="ag-btn" href="/mcp">Connect your assistant</Link><Link className="ag-btn line" href="/create">Make a picture</Link></p>
     </div>

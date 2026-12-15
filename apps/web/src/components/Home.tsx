@@ -18,17 +18,16 @@ export default async function Home(){
   const lists=await Promise.race([Promise.all(KINDS.map(([task])=>findModels(findInput.parse({task,limit:8})))).catch(()=>undefined),new Promise<undefined>(r=>setTimeout(r,2500))]) as Found[]|undefined;
   const catalog=lists?.[0].venice_catalog,here=lists?Object.values(lists[0].runs_here).flat().length:undefined;
   const FAQ:[string,string][]=[
-    ['What is Blew?','A tool for launch posts and the pictures in them. It keeps real posts from teams people recognise, redraws any of them with your name, color and logo, and makes or edits pictures on models served by Venice.'],
+    ['What is Blew?','Two things in one place. Inspiration keeps real posts from teams people recognise and redraws any of them with your name, color and logo. Create is a set of AI creative tools that run on models served by Venice: make, change, animate, cut out and enlarge.'],
     ['What is free?','Browsing the posts, remaking one with your brand, logos and brand kits. None of that needs an account.'],
-    ['What costs credits?','Pictures, edits and short clips. Each one shows its price first and nothing runs until you accept it. One credit covers one US cent.'],
+    ['What costs credits?','Everything in Create: pictures, edits, clips, cut-outs and larger copies. Each one shows its price first and nothing runs until you accept it. One credit covers one US cent.'],
     ['Do I need an assistant?','No. Everything works on this site. Connecting Claude, ChatGPT, Codex or Cursor lets you ask for the same things in a chat.'],
-    early?['When can I make pictures?','Blew is opening in small groups. Join the list with your email and you get one email when your credits are ready.']
+    early?['When can I use Create?','Create is opening in small groups, in the order people join its list. You get one email when your credits are ready.']
       :['How do I start making pictures?',trial>0?`Sign in with your email. New accounts start with ${trial} credits. There is no password and no card.`:'Sign in with your email. There is no password and no card.'],
     ['Which models does it use?','Models served by Venice, made by different companies. A model is switched on here only after a measured run on this server. Venice does not endorse Blew.'],
     ['Whose are the posts?','Each post belongs to the team that made it and loads from X. Being shown here is not an endorsement of Blew.']
   ];
   return <main className="ag wall-page mk">
-    {early&&<p className="mk-bar">Blew is opening in small groups. <Link href="/sign-in">Join the list</Link></p>}
     <div className="wall-top"><AgentNav/></div>
     <section className="mk-hero">
       <img src="/brand/samples/meadow-monitor.webp" width={1344} height={752} alt="An old beige computer overgrown with wildflowers in a spring meadow, its screen showing blue sky" fetchPriority="high"/>
@@ -39,7 +38,7 @@ export default async function Home(){
           <p key="web"><b>Start from a real post</b><Link className="ag-btn" href="/inspiration">See the posts</Link></p>,
           <p key="mcp"><b>Blew MCP</b><Link className="ag-btn" href="/mcp">Connect your assistant</Link></p>
         ]}/>
-        <p className="mk-also">{earlyAccess()?<>Browsing and remaking are free. Pictures are opening in small groups. <Link href="/sign-in">Join the list</Link></>:trial>0?`Browsing and remaking are free. New accounts start with ${trial} credits for pictures.`:'Browsing and remaking are free, with no account.'}</p>
+        <p className="mk-also">{!early&&trial>0?`Browsing and remaking are free. New accounts start with ${trial} credits for pictures.`:'Browsing and remaking are free, with no account.'}</p>
       </div>
       <p className="mk-credit">Made in Blew with Flux 2 Pro on Venice, 3.2 credits</p>
     </section>
@@ -74,16 +73,16 @@ export default async function Home(){
     </section>
     <section className="mk-split flip">
       <div>
-        <Link className="mk-eye" href="/create">Create</Link>
-        <h2>Make the picture. <span>Change one thing.</span></h2>
-        <p>Pictures and edits run on models served by Venice. You pick the model and the shape, and you see what it costs before it runs.</p>
+        <Link className="mk-eye" href="/create">{early?'Create, opening in small groups':'Create'}</Link>
+        <h2>AI creative tools. <span>Run on Venice.</span></h2>
+        <p>Create gives each tool its own controls and runs it on a model served by Venice. You see what it costs before it runs.</p>
         <ul>
-          <li>Describe a subject, a setting and the light</li>
-          <li>Pick a model and a shape, from wide to story</li>
+          <li>Make a picture: pick the model and a shape, from wide to story</li>
           <li>Change one thing in a photo and keep the rest</li>
-          <li>Make a picture two or four times larger</li>
+          <li>Turn a still into a short clip</li>
+          <li>Cut out the subject, or make a picture up to four times larger</li>
         </ul>
-        <p className="mk-go"><Link className="ag-btn" href="/create">Open Create</Link><a className="ag-btn line" href="#models">See the models</a></p>
+        <p className="mk-go"><Link className="ag-btn" href="/create">{early?'Get early access':'Open Create'}</Link><a className="ag-btn line" href="#models">See the models</a></p>
       </div>
       <div className="mk-panel"><div className="mk-pair">
         <figure><img src="/brand/samples/meadow-day.webp" width={1280} height={716} alt="An old beige computer on a wooden desk in a green meadow under a blue sky" loading="lazy"/><figcaption><b>Made</b> with Flux 2 Pro. 3.2 credits.</figcaption></figure>
@@ -127,7 +126,7 @@ export default async function Home(){
         <li><b>Remake</b><span>Get the post back in the same structure with your words, then make the picture for it if you want one.</span></li>
       </ol>
     </section>
-    <section className="wall-faq split"><h2>Frequently asked questions.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='Whose are the posts?'&&<> <Link href="/about-posts">About the posts</Link></>}</p></details>)}</div></section>
+    <section className="wall-faq split"><h2>Frequently asked questions.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='Whose are the posts?'&&<> <Link href="/about-posts">About the posts</Link></>}{q==='When can I use Create?'&&<> <Link href="/create">Join the list</Link></>}</p></details>)}</div></section>
     <div className="fr-end"><h2>Make posts like the teams you follow.</h2><p>Start from {PICTURED.length} real posts. Browsing and remaking are free.</p><p className="mk-go"><Link className="ag-btn" href="/inspiration">See the posts</Link><Link className="ag-btn line" href="/mcp">Connect your assistant</Link></p></div>
     <AgentFoot note="Posts belong to their authors and load from X. Models are served by Venice and made by different companies. Venice does not endorse Blew."/>
   </main>;

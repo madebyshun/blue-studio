@@ -1,14 +1,14 @@
 import {cookies} from 'next/headers';
 import {OAuthError,SCOPES,earlyAccess} from '../../../../../../../packages/platform/accounts';
 import {countStep} from '../../../../../../../packages/storage/funnel';
-import {MCP_PATH,SESSION_COOKIE,accounts,mailReady,publicOrigin,sendCode,siteOrigin} from '../../../../../../../packages/platform/site';
+import {MCP_PATH,SESSION_COOKIE,accounts,allow,fromOurPages,mailReady,publicOrigin,sendCode,siteOrigin} from '../../../../../../../packages/platform/site';
 import {store} from '../../../../../../../packages/storage/db';
 import {removeMedia} from '../../../../../../../packages/storage/media';
 export const runtime='nodejs';
 const reply=(body:object,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(req:Request,ctx:{params:Promise<{action:string}>}){
   const base=siteOrigin(req.headers.get('host')),{action}=await ctx.params,db=accounts();
-  if(!base||req.headers.get('origin')!==base)return reply({error:'This request came from another site.'},403);
+  if(!base||!fromOurPages(action,req.headers.get('origin'),req.headers.get('host'),base))return reply({error:'This request came from another site.'},403);
   if(Number(req.headers.get('content-length')||Infinity)>8192)return reply({error:'Request too large.'},413);
   const jar=await cookies(),token=jar.get(SESSION_COOKIE)?.value;
   try{
@@ -24,6 +24,12 @@ export async function POST(req:Request,ctx:{params:Promise<{action:string}>}){
     const body=await req.json().catch(()=>({})) as Record<string,unknown>,text=(k:string)=>typeof body[k]==='string'?body[k] as string:'';
     // What a page needs to decide whether to offer sign-in. Nothing about the person leaves in it.
     if(action==='me'){const a=await db.session(token);return reply({signedIn:!!a,early:earlyAccess(),waiting:!!a?.waiting});}
+    // The list takes an email and nothing else. The answer is the same for an email it already knows.
+    if(action==='join'){
+      if(!allow('join',60))return reply({error:'Many people are joining right now. Try again in a minute.'},429);
+      if((await db.joinList(text('email'))).fresh)void countStep(store(),'join');
+      return reply({ok:true});
+    }
     if(action==='start'){
       const pub=!!publicOrigin();
       if(pub&&!mailReady())return reply({error:'Sign-in is not open yet.'},503);

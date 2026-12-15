@@ -12,7 +12,7 @@ export default function Privacy(){
     <section>
       <h2>Your account</h2>
       <p>We store your email, the apps you connected, your credit use, and the posts, photos, images and videos you make. Sign-in codes, tokens and keys are stored only as hashes.</p>
-      <p>While Blew is opening in small groups, a new account joins a list. We send one email to say your credits are ready, and no newsletter.</p>
+      <p>Create is opening in small groups. If you join its list, we keep your email and the time you joined, as an account with no credits yet. We send one email to say your credits are ready, and no newsletter. Deleting the account takes you off the list.</p>
       <p>Your files are never published or shown to anyone else. File links we give your assistant stop working after 15 minutes. If you ask for a longer one, it lasts at most 24 hours, and deleting the file ends it at once. Your assistant’s own data policy covers the chat.</p>
     </section>
     <section>
@@ -31,7 +31,7 @@ export default function Privacy(){
     </section>
     <section>
       <h2>Counting visits</h2>
-      <p>Blew counts how many times a few steps happen each day: opening the site, the wall or a post, saving a graphic, asking Venice to write, asking for a sign-in code, a new account, and an approved picture. Each is one number per day. No cookie, address, account or page is kept with it, so it cannot say who did what.</p>
+      <p>Blew counts how many times a few steps happen each day: opening the site, the wall, a post or Create, saving a graphic, asking Venice to write, asking for a sign-in code, a new account, and an approved picture. Each is one number per day. No cookie, address, account or page is kept with it, so it cannot say who did what.</p>
       <p>A mark in your browser’s session storage keeps a reload from counting twice; it never leaves your browser. Browsers that send Do Not Track or Global Privacy Control are not counted. Blew uses no outside analytics.</p>
     </section>
     <section>

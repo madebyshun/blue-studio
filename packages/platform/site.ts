@@ -23,6 +23,14 @@ export function siteOrigin(host:string|null|undefined){
   // A server that answers other machines has no local address: a Host header saying localhost proves nothing there.
   return host&&!exposed()&&LOCAL_HOST.test(host)?'http://'+host:undefined;
 }
+/**
+ * Whether a form post came from our own pages. The list takes an email from any address that serves this site, so it keeps
+ * working while a new address is being set up: a browser never lets another site send our Host as its Origin. Everything else needs the main address.
+ */
+export function fromOurPages(action:string,origin:string|null,host:string|null,base:string|undefined){
+  if(!base||!origin)return false;
+  return origin===base||(action==='join'||action==='me')&&!!host&&origin==='https://'+host;
+}
 export const MCP_PATH='/api/v1/mcp';
 export const SESSION_COOKIE='bs_session';
 

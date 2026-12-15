@@ -122,7 +122,7 @@ export default function Kit({early,trial}:{early:boolean;trial:number}){
       <p className="home-lead">Connect Claude, ChatGPT, Codex or Cursor. It makes the same things, searches the real posts, and can make pictures and short clips too. Those show a price first.</p>
       <ul className="mc-ask">{ASK.map(a=><li key={a}>{a}</li>)}</ul>
     </section></div>
-    <section className="home-end"><PrintLandscape/>{early?<><h2>Pictures are opening in small groups</h2><p>Everything on this page is free today. Join the list with your email for pictures and clips. No password, no card.</p></>:<><h2>{trial?`Start with ${trial} free credits`:'Make pictures to match'}</h2><p>Sign in with your email. No password, no card.</p></>}<Link className="ag-btn" href="/mcp">Connect your assistant</Link></section>
+    <section className="home-end"><PrintLandscape/>{early?<><h2>Pictures to match your kit</h2><p>Everything on this page is free today. Pictures and clips are opening in small groups.</p><Link className="ag-btn" href="/create">Get early access</Link></>:<><h2>{trial?`Start with ${trial} free credits`:'Make pictures to match'}</h2><p>Sign in with your email. No password, no card.</p><Link className="ag-btn" href="/mcp">Connect your assistant</Link></>}</section>
     <AgentFoot note="Everything on this page is drawn by Blew. The teams named did not make or endorse it."/>
     {edit&&<KitEditor key={JSON.stringify(edit)} {...edit} close={()=>setEdit(undefined)}/>}
   </main>;

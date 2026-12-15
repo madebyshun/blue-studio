@@ -20,7 +20,7 @@ import Count from '../components/Count';
 export const metadata:Metadata={
   metadataBase:new URL(process.env.BLUE_STUDIO_SITE_URL||process.env.BLUEBLOOM_SITE_URL||'http://127.0.0.1:3107'),
   title:'Blew — make posts like the teams you follow',
-  description:'Real launch, funding and hiring posts from teams you know, each with a note on why it works. Remake one with your name and logo, then make the picture on models served by Venice.',
+  description:'Real launch, funding and hiring posts from teams you know, each with a note on why it works and a way to remake it as yours. And AI creative tools that run on models served by Venice.',
   applicationName:'Blew',
   openGraph:{
     title:'Make posts like the teams you follow.',

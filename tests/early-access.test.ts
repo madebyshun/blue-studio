@@ -44,6 +44,54 @@ test('a new account gets trial credits when Blew is open, and none while it is r
   assert.equal((await early(()=>join(a,'open@example.com'))).account.creditMicros,100*CREDIT_MICROS);
 });
 
+test('an email joins the list without a code, and nobody can tell whether it was known',async()=>{
+  const a=fresh();
+  await assert.rejects(a.joinList('one@example.com'),(e:any)=>e.code==='list_closed'&&e.status===409,'no list when Blew is open');
+  assert.deepEqual(await a.line(),{waiting:0,granted:0});
+  await early(async()=>{
+    assert.deepEqual(await a.joinList(' One@Example.com '),{fresh:true});
+    assert.deepEqual(await a.joinList('one@example.com'),{fresh:false});
+    await a.joinList('two@example.com');
+    for(const bad of ['','one','a@b','a b@example.com','x'.repeat(200)+'@example.com'])await assert.rejects(a.joinList(bad),(e:any)=>e.code==='invalid_email',bad);
+    assert.deepEqual(await a.line(),{waiting:2,granted:0});
+    // Joining is not signing in. The code comes later, and the person keeps their place.
+    const back=await join(a,'one@example.com');
+    assert.equal(back.fresh,false);assert.equal(back.account.waiting,true);assert.equal(back.account.creditMicros,0);
+    assert.deepEqual(await a.line(),{waiting:2,granted:0});
+  });
+  assert.deepEqual((await a.grant(50,1)).map(p=>p.email),['one@example.com'],'first to join is first in line');
+  // The route says the same thing for a new email and a known one, and never sets a session.
+  const route=read('apps/web/src/app/api/account/[action]/route.ts'),part=route.slice(route.indexOf("action==='join'"),route.indexOf("action==='start'"));
+  assert.match(part,/return reply\(\{ok:true\}\)/);assert.doesNotMatch(part,/jar\.set|reply\(\{[^}]*fresh/);assert.match(part,/allow\('join'/);
+});
+
+test('the list takes an email from any address of this site, and nothing else does',()=>{
+  const base='https://blew.example',old='older.example';
+  for(const action of ['join','me','start','verify','consent','delete-file'])assert.equal(site.fromOurPages(action,base,'blew.example',base),true,action);
+  for(const action of ['join','me'])assert.equal(site.fromOurPages(action,'https://'+old,old,base),true,action);
+  for(const action of ['start','verify','consent','sign-out','delete-file','delete-account'])assert.equal(site.fromOurPages(action,'https://'+old,old,base),false,action);
+  for(const bad of ['https://evil.example','http://'+old,'null',null])assert.equal(site.fromOurPages('join',bad,old,base),false,String(bad));
+  assert.equal(site.fromOurPages('join','https://'+old,old,undefined),false);
+});
+
+test('joining stops at a flood',async()=>early(async()=>{
+  const a=new Accounts(memoryDb(),()=>5_000_000);
+  for(let i=0;i<300;i++)await a.joinList(`p${i}@example.com`);
+  await assert.rejects(a.joinList('late@example.com'),(e:any)=>e.status===429);
+}));
+
+test('Create is shut to visitors while there is a list, and shows only real runs',()=>{
+  const page=read('apps/web/src/app/create/page.tsx'),shut=page.indexOf('<Closed '),tool=page.indexOf('<Create ');
+  assert.match(page,/if\(earlyAccess\(\)&&\(!account\|\|!!account\.waiting&&left<=0\)\)return/);
+  assert.ok(shut>0&&tool>shut,'the closed page is returned before the tool');
+  const reel=read('apps/web/src/app/create/Reel.tsx'),closed=read('apps/web/src/app/create/Closed.tsx');
+  const files=[...closed.matchAll(/([a-z0-9-]+\.(?:webp|mp4))/g)].map(m=>m[1]).concat([...reel.matchAll(/\['([a-z-]+)','[A-Z]/g)].map(m=>`strip/${m[1]}.webp`));assert.ok(files.length>=25);
+  for(const f of new Set(files))assert.ok(fs.existsSync(new URL('../apps/web/public/brand/samples/'+f,import.meta.url)),f);
+  assert.doesNotMatch(reel+closed,/testimonial|Trusted by|active users|unlimited/i);
+  assert.match(reel,/aria-label="Pause the moving pictures"/);assert.match(read('apps/web/src/components/agent.css'),/prefers-reduced-motion:reduce\)\{\.cl-reel/,'the strip stands still when asked to');
+  assert.match(read('apps/web/src/app/privacy/page.tsx'),/a post or Create/,'the new count is named on the privacy page');
+});
+
 test('credits go to the people who waited longest, once each',async ()=>{
   const a=fresh(),ids:string[]=[];
   // One after another, so the order they joined in is known.
@@ -154,10 +202,10 @@ test('a post can be taken off both files without breaking them',()=>{
 
 test('the pages say what the list is, and the server files keep secrets out',()=>{
   const signIn=read('apps/web/src/app/sign-in/SignIn.tsx'),join=read('apps/web/src/components/JoinList.tsx');
-  assert.match(signIn,/Join the list/);
+  assert.match(signIn,/Join the list for Create/);
   // Browser code cannot read server settings, so a page that shows them gets them from the server.
   assert.doesNotMatch(read('apps/web/src/app/kit/Kit.tsx'),/platform\/accounts|process\.env/);assert.match(read('apps/web/src/app/kit/page.tsx'),/force-dynamic/);assert.match(signIn,/We email you once/);
-  assert.match(join,/tell you once/);assert.match(join,/post<Who>\('me'\)/);
+  assert.match(join,/tell you once/);assert.match(join,/<Join\/>/,'while there is a list, a saved graphic asks for an email only');assert.match(join,/post<Who>\('me'\)/);
   for(const f of ['apps/web/src/components/Editor.tsx','apps/web/src/components/KitEditor.tsx']){const s=read(f);assert.match(s,/saved&&<JoinList\/>/,f+' asks only after a save');assert.match(s,/count\('save'\)/,f);}
   const about=read('apps/web/src/app/about-posts/page.tsx');
   assert.match(about,/belong to the people who posted them/);assert.match(about,/Not an endorsement/);assert.match(about,/We will remove it/);
@@ -215,7 +263,8 @@ test('no page or package folder is kept from the server by an ignore file',async
   const up=read('.railwayignore').split('\n').filter(l=>l&&!l.startsWith('#')&&!l.startsWith('!')&&!l.startsWith('.'));
   for(const line of up)if(!/\./.test(line))assert.ok(line.startsWith('/'),line+' must name the top-level folder only');
   const home=read('apps/web/src/components/Home.tsx');
-  assert.match(home,/earlyAccess\(\)\?/,'the home page does not promise starting credits while there is a list');
+  assert.match(home,/!early&&/,'the home page does not promise starting credits while there is a list');
+  assert.doesNotMatch(home,/JoinList|<Join/,'the list lives on Create, not on the front page');
   // The front page is the marketing page: it says what Blew is and points to the wall, without repeating the wall or its headline.
   assert.doesNotMatch(home,/Landing|PostTile|wall-tile/);
   assert.match(home,/href="\/inspiration">See the posts</);

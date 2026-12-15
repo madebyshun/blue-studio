@@ -7,7 +7,7 @@ import {BrandBar,drawable,uri,useBrand,useLetters,withLogo} from '../../../compo
 import Editor from '../../../components/Editor';
 
 const MEDIA_NAMES:Record<Media,string>={video:'Video',image:'Image',link:'Link preview',text:'Text only'};
-const ASK:Record<Topic,string>={launch:'a launch post',update:'a product update post',funding:'a funding announcement',milestone:'a milestone post',hiring:'a hiring post',brand:'a brand reveal post',event:'an event post',partnership:'a partnership post'};
+const ASK:Record<Topic,string>={launch:'a launch post','ui-ux':'a post about our interface',update:'a product update post',funding:'a funding announcement',milestone:'a milestone post',hiring:'a hiring post',brand:'a brand reveal post',event:'an event post',partnership:'a partnership post'};
 const day=(d:string)=>new Date(d).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const first=(s:string)=>s[0].toUpperCase()+s.slice(1);
 /** Two ways to remake a post: hand its link to an assistant, or start from the matching layout here. */

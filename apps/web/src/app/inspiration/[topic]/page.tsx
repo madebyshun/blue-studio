@@ -10,6 +10,7 @@ import PostTile from '../../../components/PostTile';
 // The words are ours; every count comes from the wall itself.
 const LEAD:Record<Topic,string>={
   launch:'How teams show a new product in one picture or clip: what goes in the frame, what is left out, and where the name sits.',
+  'ui-ux':'How teams show an interface so people understand it: which screen, how much of it, and what sits around it.',
   update:'How teams announce a new feature or version without a wall of text.',
   funding:'How teams announce a round: where the number sits, who is named, and how little else is on the picture.',
   milestone:'How teams mark a number worth sharing, from users to years.',

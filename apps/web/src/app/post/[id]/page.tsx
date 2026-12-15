@@ -16,7 +16,7 @@ type Props={params:Promise<{id:string}>};
 const find=async(p:Props['params'])=>{const {id}=await p;return PICTURED.find(r=>r.id===id);};
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   const r=await find(params);
-  return r?{title:`${r.name}: a post worth studying (${TOPIC_NAMES[r.topic].toLowerCase()}) — Blew`,description:`${r.notice} ${r.borrow}`}:{};
+  return r?{title:`${r.name}: a post worth studying (${TOPIC_KIND[r.topic]}) — Blew`,description:`${r.notice} ${r.borrow}`}:{};
 }
 export default async function Post({params}:Props){
   const r=await find(params);
