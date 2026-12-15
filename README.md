@@ -93,6 +93,8 @@ Type `/mcp` in a session and sign in. `/mcp` in the app has setup for the other 
 
 **Letter outlines.** `packages/agents/glyphs/` holds outline data from six fonts under the SIL Open Font License, made by `node scripts/build-glyphs.mjs`. Logos cover Latin and Latin Extended-A letters.
 
+**Words in PNGs.** A server may have no fonts, so `packages/agents/letters.ts` draws the words of a picture from outlines before it becomes a PNG or JPEG. The outlines are in `packages/agents/glyphs/text/`, from four fonts under the SIL Open Font License, made by `node scripts/build-letters.mjs`. They cover European languages, Vietnamese, Greek, Cyrillic and common signs. Emoji are left out of PNGs, and other writing, such as Chinese or Arabic, is named in a warning. SVG files keep their words as text.
+
 **Skills.** `skills/` has `launch-post`, `brand-kit`, `product-photo` and `launch-video`.
 
 **References.** Blew stores links and our notes, not copies. Pictures load from X, and a clip plays in X’s own embed when the visitor presses play. A post needs an entry in `packages/agents/reference-media.json` to appear on the wall; assistants can search it either way. Add one with `npm run reference:add -- <x.com link> <topic>`, look at the post, and write the note yourself.

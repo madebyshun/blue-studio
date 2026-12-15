@@ -9,6 +9,7 @@ import {idSchema,type Asset,type Job,type Kind,type Project} from '../domain/typ
 import {fetchPublicImage,signAssetAccess} from '../platform/storage';
 import {CREDIT_MICROS,type Account} from '../platform/accounts';
 import {signingSecret} from '../platform/site';
+import {drawable} from './letters';
 import {REFERENCES} from './references';
 import {MODEL_ID,enabled} from './models';
 import {open as payOpen} from '../platform/payments';
@@ -206,5 +207,5 @@ export function uploadLink(c:Context){
   return {page:`${c.origin}/upload/${token}`,api:`${c.origin}/api/v1/upload/${token}`};
 }
 export async function previews(files:Asset[]){
-  return Promise.all(files.filter(a=>a.kind==='image').map(async a=>({type:'image',mimeType:'image/jpeg',data:(await sharp(await mediaBytes(a.filename)).resize({width:900,height:900,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:82}).toBuffer()).toString('base64')})));
+  return Promise.all(files.filter(a=>a.kind==='image').map(async a=>({type:'image',mimeType:'image/jpeg',data:(await sharp(await drawable(await mediaBytes(a.filename))).resize({width:900,height:900,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:82}).toBuffer()).toString('base64')})));
 }

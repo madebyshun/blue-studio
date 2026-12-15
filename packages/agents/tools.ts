@@ -1,8 +1,9 @@
 import {z} from 'zod';
-import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,SAMPLES,brandKit,contrast,post,postFields,render,type Post,type Size} from './posts';
+import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,SAMPLES,brandKit,contrast,post,postFields,render,wordsOf,type Post,type Size} from './posts';
 import {lettersFor} from './marks';
 import {FACES,MARKS,brandBoard,brandFiles,colorCheck,defaultsCheck,identity,kit,loadFace,missing} from './profile';
 import {renderProofs} from './proof';
+import {undrawable} from './letters';
 import {MEDIA,REFERENCES,TOPICS,findReferences,postUrl} from './references';
 import * as creative from './creative';
 import {ToolError,type Context} from './creative';
@@ -79,7 +80,9 @@ async function deliver(p:Post,wanted:readonly Size[]|undefined,imageId:string|un
   let letters;
   try{letters=await lettersFor(p.brand);}catch(e){throw new ToolError((e as Error).message);}
   const files=render(p,SIZES.filter(s=>!wanted||wanted.includes(s)),imageId?await creative.photoData(c!,imageId):undefined,letters);
-  const proofs=await renderProofs(files.map(f=>f.svg)),keep={...extra,post:p,...(imageId?{image_id:imageId}:{})};
+  // Said before the pictures are shown, because in them these letters are only boxes.
+  const boxes=await undrawable(wordsOf(p)),warn=boxes.length?{png_warning:`Blew cannot draw these letters in a PNG or preview yet: ${boxes.slice(0,12).join(' ')}. Only the SVG shows them. Tell the user, and use the SVG or other words.`}:{};
+  const proofs=await renderProofs(files.map(f=>f.svg)),keep={...extra,post:p,...(imageId?{image_id:imageId}:{}),...warn};
   if(!c)return {content:[json({...keep,files,next:'Show the images. Save each svg under its name. To edit, call revise_post with this post object.'}),...proofs]};
   const links=[];
   for(const {svg,...f} of files){

@@ -42,6 +42,9 @@ export const post=fields.refine(needsFigure,{path:['figure'],message:'funding an
 export const postFields=fields;
 export type Post=z.output<typeof post>;
 
+/** Everything a post prints, one item a line. */
+export const wordsOf=(p:Post)=>[p.brand.name,p.brand.url,p.label,p.headline,p.detail,p.figure,...(p.points??[])].filter(Boolean).join('\n');
+
 export const LABELS:Record<Kind,string>={launch:'Introducing',update:'What’s new',funding:'Funding',hiring:'We’re hiring',metric:'Milestone'};
 const DEFAULT_ART:Record<Kind,Art>={launch:'rise',update:'shift',funding:'orbit',hiring:'seats',metric:'field'};
 export const FRAMES:Record<Size,[number,number]>={wide:[1200,630],square:[1080,1080],story:[1080,1920]};

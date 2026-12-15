@@ -256,6 +256,8 @@ export function compose(p:Post,size:Size,letters?:Face):string{
   if(p.layout==='pair'){
     const f=foot(),names=p.headline.split(/\s+[×xX+&]\s+/),both=names.length===2?names:[p.brand.name,p.headline],t=s*(wide?.3:.27),gap=s*.15,ht=fit(p.headline,tw,small*4.4,small*2,1.1,2);
     const y0=roof,y1=f.y-small*1.6,total=t+small*2+ht.height,ty=y0+(y1-y0-total)/2,tiles=[p.brand.style==='signal'?c.fg:p.brand.color,p.brand.style==='signal'?c.deep:c.fg];
+    // Too much to say for two tiles and a line: the plain layout has room for it.
+    if(total>y1-y0)return plain();
     const art=both.map((name,i)=>{const x=i?cx+gap/2:cx-gap/2-t,letter=Array.from(name.trim())[0]??'';return `<rect x="${n(x)}" y="${n(ty)}" width="${n(t)}" height="${n(t)}" rx="${n(t*.23)}" fill="${tiles[i]}"/>`+text(letter,x+t/2,ty+t*.5+t*.2,t*.56,{fill:inkOn(tiles[i]),weight:700,anchor:'middle'});}).join('');
     const a=s*.02,yy=ty+t/2;
     return svg(c.bg,`<radialGradient id="g${id}"><stop stop-color="${c.deep}"/><stop offset="1" stop-color="${c.bg}"/></radialGradient>`,`<rect width="${w}" height="${h}" fill="url(#g${id})"/>${art}<path d="M${n(cx-a)} ${n(yy-a)}L${n(cx+a)} ${n(yy+a)}M${n(cx+a)} ${n(yy-a)}L${n(cx-a)} ${n(yy+a)}" stroke="${c.fg}" stroke-width="${n(s*.006)}"/>`,
@@ -330,6 +332,7 @@ export function compose(p:Post,size:Size,letters?:Face):string{
   // spot: one small lit control in an empty frame
   const dark=p.brand.style==='signal'?mix(p.brand.color,NIGHT,.8):c.bg,fg=inkOn(dark),f=foot(fg),glow=contrast(p.brand.color,dark)<2.2?mix(p.brand.color,fg,.4):p.brand.color;
   const line=counts?`${p.figure} ${p.headline}`:p.headline,pad=small*1.5,g=fit(line,tw*.82-pad*2,small*6.5,small*1.75,1.2,3),pw=Math.max(...g.lines.map(l=>measure(l)))*g.size+pad*2,ph=g.height+pad*1.5,y=(roof+f.y-small)/2-ph/2,x=cx-pw/2,rx=Math.min(ph/2,small*1.9),pill=mix(dark,fg,.07);
+  if(y-small*2<top+small*1.3)return plain(); // the label would run into the brand name
   return svg(dark,blur('b',s*.07)+`<linearGradient id="g${id}"><stop stop-color="${glow}" stop-opacity=".15"/><stop offset=".5" stop-color="${mix(glow,fg,.35)}"/><stop offset="1" stop-color="${glow}" stop-opacity=".15"/></linearGradient>`,
     `<ellipse cx="${cx}" cy="${n(y+ph)}" rx="${n(pw*.46)}" ry="${n(ph*.55)}" fill="${glow}" fill-opacity=".6" ${use('b')}/><rect x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(ph)}" rx="${n(rx)}" fill="${pill}" stroke="url(#g${id})" stroke-width="${n(s*.0035)}"/>`,
     head(fg)+layer('label',text(label,cx,y-small*1.2,one(label,tw,small*.95),{fill:fg,weight:700,anchor}))+layer('headline',rows(g,cx,y+ph/2+g.height/2-g.size*.32,1.2,{fill:fg,font,weight:serif?400:500,anchor,track:-.02}))+f.out);

@@ -3,6 +3,7 @@ import {store} from '../../../../../../../../packages/storage/db';
 import {getMedia} from '../../../../../../../../packages/storage/media';
 import {verifyAssetAccess} from '../../../../../../../../packages/platform/storage';
 import {signingSecret} from '../../../../../../../../packages/platform/site';
+import {drawable} from '../../../../../../../../packages/agents/letters';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 // A signed link opens one file of one account: fifteen minutes by default, a day at most. It dies with the file.
@@ -16,7 +17,7 @@ export async function GET(req:Request,ctx:{params:Promise<{file:string}>}){
   if(own!==m[2]&&!(own==='svg'&&m[2]==='png'))return gone();
   let bytes=await getMedia(a.filename);
   if(!bytes)return gone();
-  if(own==='svg'&&m[2]==='png')bytes=await sharp(bytes,{limitInputPixels:20_000_000}).png().toBuffer();
+  if(own==='svg'&&m[2]==='png')bytes=await sharp(await drawable(bytes),{limitInputPixels:20_000_000}).png().toBuffer();
   if(q.has('thumb')&&m[2]==='png')bytes=await sharp(bytes).resize({width:480,height:480,fit:'inside',withoutEnlargement:true}).png().toBuffer();
   const name=(a.label.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'blew')+'.'+m[2];
   return new Response(new Uint8Array(bytes),{headers:{'Content-Type':m[2]==='svg'?'image/svg+xml':m[2]==='mp4'?'video/mp4':'image/png','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex',
