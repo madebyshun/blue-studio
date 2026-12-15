@@ -3,13 +3,25 @@ import {useEffect,useMemo,useState} from 'react';
 import {render,type Post} from '../../../../../../packages/agents/posts';
 import {TOPIC_NAMES,postUrl,starter,type Media,type Reference,type Topic} from '../../../../../../packages/agents/references';
 import Link from 'next/link';
+import {FRAME_NAMES} from '../../../../../../packages/agents/frames';
 import {BrandBar,drawable,uri,useBrand,useLetters,withLogo} from '../../../components/brand';
 import Editor from '../../../components/Editor';
 
 const MEDIA_NAMES:Record<Media,string>={video:'Video',image:'Image',link:'Link preview',text:'Text only'};
 const ASK:Record<Topic,string>={launch:'a launch post','ui-ux':'a post about our interface',update:'a product update post',funding:'a funding announcement',milestone:'a milestone post',hiring:'a hiring post',brand:'a brand reveal post',event:'an event post',partnership:'a partnership post'};
+// An example of the sentence to type, for the kind of post on the page. The company is made up.
+const SAY:Record<Topic,string>={
+  launch:'We are launching Calm Inbox today. It answers the easy email and leaves you the rest. Free for teams of five.',
+  'ui-ux':'We redesigned search in Calm Inbox. One box now finds people, files and old threads.',
+  update:'Calm Inbox now works offline. Write on the plane and it sends when you land.',
+  funding:'We just raised $4M to build the calm inbox. Led by Northwind, with Parallel joining.',
+  milestone:'10,000 teams now use Calm Inbox. We started with one, eighteen months ago.',
+  hiring:'We are hiring two designers and an engineer in Lisbon. You would work on the calm inbox.',
+  brand:'We have a new name and logo. Inboxly is now Calm, because that is how email should feel.',
+  event:'Calm Day is on 12 March in Lisbon. One afternoon, six talks, 200 seats.',
+  partnership:'Calm Inbox now works with Northwind. Your calendar shows up next to every email.'
+};
 const day=(d:string)=>new Date(d).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-const first=(s:string)=>s[0].toUpperCase()+s.slice(1);
 /** Two ways to remake a post: hand its link to an assistant, or start from the matching layout here. */
 export default function Remake({r}:{r:Reference}){
   const [brand]=useBrand(),[edit,setEdit]=useState(false),[note,setNote]=useState('');
@@ -46,14 +58,14 @@ export default function Remake({r}:{r:Reference}){
       <div><dt>Remake</dt><dd><button onClick={copy} aria-live="polite">{note||'Copy prompt'}</button></dd></div>
       {here&&<div><dt>Open in</dt><dd className="wall-looks"><a href={'https://claude.ai/new?q='+encodeURIComponent(text)} target="_blank" rel="noreferrer">Claude</a><a href={'https://chatgpt.com/?q='+encodeURIComponent(text)} target="_blank" rel="noreferrer">ChatGPT</a></dd></div>}
       <div><dt>Topic</dt><dd>{TOPIC_NAMES[r.topic]}</dd></div><div><dt>Posted</dt><dd>{day(r.date)}</dd></div>
-      <div><dt>Type</dt><dd>{MEDIA_NAMES[r.media]}</dd></div><div><dt>Look</dt><dd className="wall-looks">{r.look.map(l=><Link key={l} href={'/inspiration?q='+encodeURIComponent(l)} prefetch={false}>{first(l)}</Link>)}</dd></div>
+      <div><dt>Type</dt><dd>{MEDIA_NAMES[r.media]}</dd></div><div><dt>Look</dt><dd className="wall-looks">{r.frame&&<Link href={'/inspiration?look='+r.frame} prefetch={false}>{FRAME_NAMES[r.frame]}</Link>}</dd></div>
     </dl>
-    <div className="wall-do">
+    <div className="wall-do" id="yours">
       <h2>Make it yours</h2>
       <BrandBar/>
       <div className="wall-write">
         <label htmlFor="news">Your news, in your own words</label>
-        <textarea id="news" rows={3} maxLength={600} placeholder="We just raised $4M to build the calm inbox. Led by Northwind, with Parallel joining." value={news} onChange={e=>setNews(e.target.value)}/>
+        <textarea id="news" rows={3} maxLength={600} placeholder={SAY[r.topic]} value={news} onChange={e=>setNews(e.target.value)}/>
         <button className="ag-btn" onClick={write} disabled={busy}>{busy?'Writing…':draft?'Write it again':'Write it with Venice'}</button>
         <p aria-live="polite">{said||(draft?`Written by ${draft.by.model} on Venice, ${(draft.by.input_tokens+draft.by.output_tokens).toLocaleString('en')} tokens. Check every word before you post it.`:'A Venice text model writes the headline from your sentence. It may only use facts and numbers you typed. Your sentence and brand name are sent to Venice.')}</p>
       </div>

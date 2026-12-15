@@ -3,8 +3,11 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {BRANDS,PICTURED,TOPICS,TOPIC_NAMES,brandPath,type Topic} from '../../../../../../packages/agents/references';
 import {TOPIC_KIND,topicPath} from '../../../../../../packages/agents/topics';
+import {LESSONS,postsOf} from '../../../../../../packages/agents/patterns';
 import AgentNav,{AgentFoot} from '../../../components/AgentNav';
+import Count from '../../../components/Count';
 import PostTile from '../../../components/PostTile';
+import Wire from '../../../components/Wire';
 
 // One page per topic on the wall, so "funding posts" has an address of its own to share, search for and hand to an assistant.
 // The words are ours; every count comes from the wall itself.
@@ -41,19 +44,22 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 export default async function TopicPage({params}:Props){
   const t=await find(params);
   if(!t)notFound();
-  const posts=of(t),who=names(t),brands=BRANDS.filter(b=>who.has(b.name)),kind=TOPIC_KIND[t];
+  const posts=of(t),who=names(t),brands=BRANDS.filter(b=>who.has(b.name)),kind=TOPIC_KIND[t],lesson=LESSONS[t];
   return <main className="ag wall-page">
-    <div className="wall-top"><AgentNav here="posts"/></div>
+    <div className="wall-top"><AgentNav here="posts"/></div><Count step="wall"/>
     <div className="wall-hero tp-hero">
       <p className="tp-crumb"><Link href="/inspiration">Inspiration</Link><span aria-hidden="true">/</span>{TOPIC_NAMES[t]}</p>
       <h1>{cap(kind)} posts <em>worth&nbsp;studying.</em></h1>
       <p>{posts.length} real {posts.length===1?'post':'posts'} from {brands.length} {brands.length===1?'brand':'brands'}. {LEAD[t]}</p>
-      <p><Link className="ag-btn" href="/mcp">Connect your assistant</Link><Link className="ag-btn line" href={'/inspiration?topic='+t} prefetch={false}>Search these</Link></p>
+      <p><Link className="ag-btn" href={'/post/'+(lesson?.patterns[0].ids[0]??posts[0].id)+'#yours'}>Make yours</Link><Link className="ag-btn line" href="/mcp">Connect your assistant</Link></p>
     </div>
     <nav className="wall-bar" aria-label="Topics">
       <Link href="/inspiration">Everything</Link>
       {TOPICS.map(x=><Link key={x} href={topicPath(x)} aria-current={x===t?'page':undefined}>{TOPIC_NAMES[x]}</Link>)}
     </nav>
+    {lesson&&<section className="ls"><h2>{lesson.hook}</h2><p>{lesson.fact}</p>
+      <ul>{lesson.patterns.map(p=><li key={p.name}><div className="ls-wire"><Wire kind={p.wire} width={100} unit="cqw" radius={18}/></div><h3>{p.name}</h3><p>{p.say}</p>
+        <p className="ls-who">{postsOf(p).map(r=><Link key={r.id} href={'/post/'+r.id} prefetch={false}>{r.name}</Link>)}</p></li>)}</ul></section>}
     <div className="post-more tp-grid"><div>{posts.map(r=><PostTile key={r.id} r={r}/>)}</div></div>
     <section className="tp-sec">
       <h2>Brands with {kind} posts</h2>

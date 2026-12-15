@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import sharp from 'sharp';
 import {dispatch} from '../packages/agents/mcp';
-import {BRANDS,PICTURED,REFERENCES,findReferences,starter,validReference,validShot} from '../packages/agents/references';
+import {FRAMES,FRAME_FACE,FRAME_NAMES,FRAME_SAY} from '../packages/agents/frames';
+import {BRANDS,PICTURED,REFERENCES,alike,findReferences,mixed,starter,validReference,validShot} from '../packages/agents/references';
 import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,measure,post,render,type Post} from '../packages/agents/posts';
 import {MARKS,lettersFor,loadFace} from '../packages/agents/marks';
 
@@ -159,4 +160,24 @@ test('every topic and every brand has a page address of its own',async()=>{
   }
   const fs=await import('node:fs');
   for(const f of ['apps/web/src/app/inspiration/[topic]/page.tsx','apps/web/src/app/brand/[slug]/page.tsx'])assert.match(fs.readFileSync(f,'utf8'),/not an endorsement of Blew/,f);
+});
+
+test('every pictured post has one look, and the wall can be browsed by it',()=>{
+  for(const r of PICTURED)assert.ok(r.frame&&FRAMES.includes(r.frame),r.id+' has no look');
+  for(const f of FRAMES){
+    assert.ok(FRAME_NAMES[f]&&FRAME_SAY[f]);
+    const list=findReferences({frame:f}).filter(r=>r.shot);
+    assert.ok(list.length>=10,f+' has too few posts to browse');assert.ok(list.every(r=>r.frame===f));
+    assert.equal(PICTURED.find(r=>r.id===FRAME_FACE[f])?.frame,f,f+' is shown by a post of another look');
+  }
+  assert.ok(findReferences({query:'infographic'}).some(r=>r.frame==='chart'));
+});
+
+test('the open wall mixes looks and brands and loses nothing',()=>{
+  const all=mixed(PICTURED);
+  assert.deepEqual([...all].map(r=>r.id).sort(),PICTURED.map(r=>r.id).sort());assert.equal(all[0].id,PICTURED[0].id,'the newest post still opens the wall');
+  const first=all.slice(0,60);
+  first.forEach((r,i)=>{if(i)assert.notEqual(r.frame,first[i-1].frame);assert.ok(!first.slice(Math.max(0,i-8),i).some(x=>x.name===r.name),r.name+' twice within eight');});
+  assert.deepEqual(mixed([]),[]);assert.equal(mixed(PICTURED.slice(0,1)).length,1);assert.equal(mixed(PICTURED.filter(r=>r.name==='Figma')).length,PICTURED.filter(r=>r.name==='Figma').length,'one brand alone still shows in full');
+  for(const r of PICTURED){const l=alike(r);assert.ok(l.length>=4&&l.every(x=>x.frame===r.frame&&x.name!==r.name),r.id);assert.equal(new Set(l.map(x=>x.name)).size,l.length);}
 });

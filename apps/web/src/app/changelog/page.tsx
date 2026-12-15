@@ -13,9 +13,13 @@ export default function Changelog(){
   return <InfoPage title="What’s new" intro="What changed, newest first. Blew is still being built, so things move every week.">
     <section>
       <h2>December 15, 2026</h2>
+      <p><b>A standard for the wall.</b> Every picture was measured and looked at again: size, shape, number of colors, clutter, and whether it reads on a phone. Photos, portraits, webinar cards and busy screenshots are gone. What stays is words, numbers, shapes, charts, logos and pieces of an interface, from AI, crypto and technology brands, with five posts per brand at most.</p>
+      <p><b>Browse by how a post looks.</b> <Link href="/inspiration">Inspiration</Link> can now be sorted into eight looks, from type only to infographics, next to the topics. Every post page shows others that look like it. Posts also start higher up the page, and a phone shows two columns.</p>
+      <p><b>What the posts have in common.</b> The <Link href="/inspiration/funding">funding</Link>, <Link href="/inspiration/ui-ux">interface</Link> and <Link href="/inspiration/hiring">hiring</Link> pages now open with the patterns we counted: how each one is built, and which teams used it.</p>
+      <p><b>Links that show what is inside.</b> When you share a post, a brand or a topic, the preview now carries the note on what to borrow from it, instead of the same picture every time.</p>
       <p><b>Blew has an address.</b> The site now lives at useblew.xyz. Older links lead there.</p>
       <p><b>Create has a page of its own while it opens.</b> Create is a set of AI creative tools that run on models served by Venice: make, change, animate, cut out and enlarge. It is opening in small groups, and its <Link href="/create">page</Link> shows a real result from each tool, what it cost and which models are switched on. Joining the list takes an email and nothing else.</p>
-      <p><b>UI and UX, and 46 more brands.</b> The wall has a new topic for posts that show an <Link href="/inspiration/ui-ux">interface</Link>: one screen, one button, one small change. Airbnb, Slack, Waymo, LEGO, A24, Mercury, Klarna and others joined, each post with a note on what to borrow.</p>
+      <p><b>UI and UX, and 46 more brands.</b> The wall has a new topic for posts that show an <Link href="/inspiration/ui-ux">interface</Link>: one screen, one button, one small change. Airbnb, Klarna and others joined, each post with a note on what to borrow.</p>
       <p><b>A page for every topic and every brand.</b> Launches, funding, hiring and the other topics each have a page of their own, and so does every brand on the wall, with all of its posts and a note on what to borrow from each. The footer now lists every page.</p>
       <p><b>Models on the front page.</b> The list of models and what they cost is now a section of the front page, so the separate Models page is gone. Its old address leads there.</p>
       <h2>December 14, 2026</h2>

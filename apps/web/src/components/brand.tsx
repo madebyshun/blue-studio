@@ -5,12 +5,22 @@ import type {Post} from '../../../../packages/agents/posts';
 
 // The name, color and logo a visitor picks, kept in their browser so every page can draw with it. Never sent anywhere.
 export type Brand={name:string;color?:string;mark?:Mark;face?:FaceName};
+export const NAME_MAX=24;
 const KEY='bs-brand',NONE:Brand={name:''},listeners=new Set<()=>void>();
 let raw:string|null=null,now=NONE;
+/** The brand saved in this browser, read now. On a page's first render useBrand still answers with an empty one. */
+export const savedBrand=():Brand=>read();
+/** A name and color carried by a link, as in /kit?name=Fern&color=979749. Anything that is not a usable name or a 6-digit hex is left out. */
+export function linkedBrand(search:string):{name?:string;color?:string}{
+  const at=new URLSearchParams(search),tidy=(v:string)=>v.replace(/\p{C}/gu,'').trim();
+  // Tidied again after the cut, which can leave half an emoji or a space at the end.
+  const name=tidy(tidy(at.get('name')??'').slice(0,NAME_MAX)),hex=/^#?([0-9a-f]{6})$/i.exec(at.get('color')??'')?.[1];
+  return {...(name?{name}:{}),...(hex?{color:'#'+hex.toLowerCase()}:{})};
+}
 function read(){
   try{
     const stored=localStorage.getItem(KEY);
-    if(stored!==raw){raw=stored;const v=stored?JSON.parse(stored):{};now={name:typeof v.name==='string'?v.name.slice(0,24):'',color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?v.color:undefined,mark:MARKS.includes(v.mark)?v.mark:undefined,face:FACES.includes(v.face)?v.face:undefined};}
+    if(stored!==raw){raw=stored;const v=stored?JSON.parse(stored):{};now={name:typeof v.name==='string'?v.name.slice(0,NAME_MAX):'',color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?v.color:undefined,mark:MARKS.includes(v.mark)?v.mark:undefined,face:FACES.includes(v.face)?v.face:undefined};}
   }catch{}
   return now;
 }
@@ -27,7 +37,7 @@ export const MIXED=['#0d47ff','#ff5a36','#0f3d2e','#f5b800','#7a3bff','#e0245e',
 export function BrandBar(){
   const [brand,set]=useBrand();
   return <div className="maker">
-    <input aria-label="Your brand name" placeholder="Your brand" value={brand.name} maxLength={24} onChange={e=>set({...brand,name:e.target.value.replace(/\p{C}/gu,'')})} autoComplete="organization"/>
+    <input aria-label="Your brand name" placeholder="Your brand" value={brand.name} maxLength={NAME_MAX} onChange={e=>set({...brand,name:e.target.value.replace(/\p{C}/gu,'')})} autoComplete="organization"/>
     <label><input type="color" value={brand.color??'#0d47ff'} onChange={e=>set({...brand,color:e.target.value})}/><span><i>Your </i>color</span></label>
   </div>;
 }

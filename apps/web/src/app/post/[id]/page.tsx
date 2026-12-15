@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
-import {PICTURED,TOPIC_NAMES,brandPath} from '../../../../../../packages/agents/references';
+import {FRAME_NAMES,FRAME_SAY} from '../../../../../../packages/agents/frames';
+import {alike,PICTURED,TOPIC_NAMES,brandPath} from '../../../../../../packages/agents/references';
 import {TOPIC_KIND,topicPath} from '../../../../../../packages/agents/topics';
 import AgentNav,{AgentFoot} from '../../../components/AgentNav';
 import PostTile from '../../../components/PostTile';
@@ -21,7 +22,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
 export default async function Post({params}:Props){
   const r=await find(params);
   if(!r)notFound();
-  const same=PICTURED.filter(x=>x.name===r.name&&x.id!==r.id),more=PICTURED.filter(x=>x.topic===r.topic&&x.name!==r.name).slice(0,9);
+  const same=PICTURED.filter(x=>x.name===r.name&&x.id!==r.id),like=alike(r),shownAbove=new Set(like.map(x=>x.id)),more=PICTURED.filter(x=>x.topic===r.topic&&x.name!==r.name&&!shownAbove.has(x.id)).slice(0,9);
   return <main className="ag wall-page">
     <div className="wall-top"><AgentNav/></div><Count step="post"/>
     <div className="post">
@@ -33,6 +34,7 @@ export default async function Post({params}:Props){
         <Remake r={r}/>
       </div>
     </div>
+    {r.frame&&like.length>0&&<section className="post-more"><h2><Link href={'/inspiration?look='+r.frame} prefetch={false}>More that look like this</Link></h2><p><b>{FRAME_NAMES[r.frame]}.</b> {FRAME_SAY[r.frame]}</p><div>{like.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
     {same.length>0&&<section className="post-more"><h2><Link href={brandPath(r.name)} prefetch={false}>More from {r.name}</Link></h2><div>{same.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
     {more.length>0&&<section className="post-more"><h2><Link href={topicPath(r.topic)}>More {TOPIC_KIND[r.topic]} posts</Link></h2><div>{more.map(x=><PostTile key={x.id} r={x}/>)}</div></section>}
     <AgentFoot note="Posts belong to their authors and load from X. Being here is not an endorsement of Blew. Notes are ours."/>

@@ -1,6 +1,6 @@
 // Take a post off the wall, for example when its author asks:
 // npm run reference:remove -- https://x.com/linear/status/123     (or just the number)
-// It removes the post's line from both data files and notes the id, so it is not added again by mistake.
+// It removes the post's line from the three data files and notes the id, so it is not added again by mistake.
 // The site shows the change after the next build.
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -18,12 +18,14 @@ function main(){
   if(!id)throw new Error('Usage: npm run reference:remove -- <x.com post link or its number>');
   const posts=dropLines(fs.readFileSync(at('references.json'),'utf8'),l=>l.includes(`"id": "${id}"`));
   const media=dropLines(fs.readFileSync(at('reference-media.json'),'utf8'),l=>l.trimStart().startsWith(`"${id}":`));
+  const size=dropLines(fs.readFileSync(at('reference-measures.json'),'utf8'),l=>l.trimStart().startsWith(`"${id}":`));
   if(!posts.removed&&!media.removed)throw new Error('No post with that number is on the wall.');
-  JSON.parse(posts.text);JSON.parse(media.text);
+  JSON.parse(posts.text);JSON.parse(media.text);JSON.parse(size.text);
   const gone:string[]=JSON.parse(fs.readFileSync(at('removed.json'),'utf8'));
   if(!gone.includes(id))gone.push(id);
   fs.writeFileSync(at('references.json'),posts.text);
   fs.writeFileSync(at('reference-media.json'),media.text);
+  fs.writeFileSync(at('reference-measures.json'),size.text);
   fs.writeFileSync(at('removed.json'),JSON.stringify(gone,null,1)+'\n');
   console.log(`Removed post ${id}. Build and restart the site for the wall to show it.`);
 }

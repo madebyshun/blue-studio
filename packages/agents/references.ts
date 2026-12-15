@@ -6,10 +6,11 @@ import {KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Style}
 // picture in reference-media.json, loaded from X’s own address. X refuses to serve clips to other sites, so those play in X’s embed. Agents can search every post: link plus our notes.
 export {TOPICS,TOPIC_NAMES,type Topic} from './topics';
 import {TOPICS,TOPIC_NAMES,type Topic} from './topics';
+import {FRAMES,FRAME_NAMES,type Frame} from './frames';
 export const MEDIA=['video','image','link','text'] as const;
 export type Media=typeof MEDIA[number];
 export type Shot={src:string;w:number;h:number;avatar?:string};
-export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;look:string[];notice:string;borrow:string;start:{kind:Kind;style:Style;layout:Layout;color:string};shot?:Shot};
+export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;frame?:Frame;look:string[];notice:string;borrow:string;start:{kind:Kind;style:Style;layout:Layout;color:string};shot?:Shot};
 
 export const REFERENCES=(data as Reference[]).map(r=>{const shot=(shots as Record<string,Shot>)[r.id];return shot?{...r,shot}:r;}).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 export const PICTURED=REFERENCES.filter(r=>r.shot);
@@ -28,7 +29,7 @@ const fromX=(url?:string)=>url===undefined||url.startsWith('https://pbs.twimg.co
 export const validShot=(s:Shot)=>s.w>0&&s.h>0&&fromX(s.src)&&fromX(s.avatar);
 export function validReference(r:Reference){
   return /^\d{8,20}$/.test(r.id)&&/^\w{1,15}$/.test(r.handle)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&TOPICS.includes(r.topic)&&MEDIA.includes(r.media)
-    &&r.look.length>0&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(!r.shot||validShot(r.shot));
+    &&r.look.length>0&&(r.frame?FRAMES.includes(r.frame):!r.shot)&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(!r.shot||validShot(r.shot));
 }
 
 /** A post with the structure of a reference and placeholder words for the user to replace. */
@@ -51,11 +52,34 @@ const SAME:[RegExp,string][]=[
 const STOP=new Set(['the','and','for','with','post','posts','bai','dang','cho','mot','some','find','like','real','new','our','about']);
 const fold=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
 
-export function findReferences({query='',topic,media}:{query?:string;topic?:Topic;media?:Media}={}){
+/**
+ * The order of the open wall: newest first, but no look twice within three posts, no brand twice within eight and no two
+ * dark posts in a row, as long as something else is left. Four dark product shots together read as one post.
+ */
+export function mixed(list:Reference[]):Reference[]{
+  const left=[...list],out:Reference[]=[];
+  while(left.length){
+    const looks=out.slice(-2).map(r=>r.frame),names=out.slice(-8).map(r=>r.name);
+    const dark=out.at(-1)?.start.style==='night',fresh=(r:Reference)=>!looks.includes(r.frame)&&!names.includes(r.name);
+    let i=left.findIndex(r=>fresh(r)&&!(dark&&r.start.style==='night'));
+    if(i<0)i=left.findIndex(fresh);
+    if(i<0)i=left.findIndex(r=>r.frame!==looks.at(-1)&&r.name!==names.at(-1));
+    out.push(left.splice(Math.max(0,i),1)[0]);
+  }
+  return out;
+}
+/** Posts from other brands that look most like this one: the same look first, then shared words and style. */
+export function alike(r:Reference,count=6):Reference[]{
+  const score=(x:Reference)=>x.look.filter(l=>r.look.includes(l)).length*2+(x.start.style===r.start.style?2:0)+(x.start.layout===r.start.layout?1:0)+(x.topic===r.topic?1:0);
+  const names=new Set([r.name]);
+  return PICTURED.filter(x=>x.frame===r.frame&&x.name!==r.name).map(x=>({x,n:score(x)})).sort((a,b)=>b.n-a.n)
+    .filter(({x})=>!names.has(x.name)&&!!names.add(x.name)).slice(0,count).map(({x})=>x);
+}
+export function findReferences({query='',topic,media,frame}:{query?:string;topic?:Topic;media?:Media;frame?:Frame}={}){
   const plain=fold(query);
   const words=[...new Set(SAME.reduce((s,[from,to])=>s.replace(from,all=>all+to),plain).split(/\s+/).filter(w=>w.length>1&&!STOP.has(w)))];
-  return REFERENCES.filter(r=>(!topic||r.topic===topic)&&(!media||r.media===media)).map(r=>{
-    const strong=` ${fold([r.topic,r.name,r.handle,...r.look].join(' '))} `,weak=` ${fold(r.notice+' '+r.borrow)} `;
+  return REFERENCES.filter(r=>(!topic||r.topic===topic)&&(!media||r.media===media)&&(!frame||r.frame===frame)).map(r=>{
+    const strong=` ${fold([r.topic,r.name,r.handle,r.frame?FRAME_NAMES[r.frame]:'',...r.look].join(' '))} `,weak=` ${fold(r.notice+' '+r.borrow)} `;
     return {r,score:words.reduce((n,w)=>n+(strong.includes(' '+w+' ')?3:strong.includes(' '+w)&&w.length>3?2:weak.includes(' '+w)&&w.length>3?1:0),0)};
   }).filter(x=>!words.length||x.score>0).sort((a,b)=>b.score-a.score).map(x=>x.r);
 }

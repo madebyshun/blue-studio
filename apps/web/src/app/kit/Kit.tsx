@@ -6,7 +6,7 @@ import {render} from '../../../../../packages/agents/posts';
 import {FACES,avatar,board,cover,identity,loadFace,missing,type Back,type Cover,type Face,type FaceName,type Identity,type Lockup,type Mark} from '../../../../../packages/agents/profile';
 import {BRANDS,PICTURED,REFERENCES,TOPIC_NAMES,starter} from '../../../../../packages/agents/references';
 import AgentNav,{AgentFoot} from '../../components/AgentNav';
-import {BrandBar,MIXED,drawable,uri,useBrand,withLogo} from '../../components/brand';
+import {BrandBar,MIXED,drawable,linkedBrand,savedBrand,uri,useBrand,withLogo} from '../../components/brand';
 import KitEditor,{FACE_NAMES,MARK_NAMES,XCard} from '../../components/KitEditor';
 import PostTile from '../../components/PostTile';
 import {HalftoneSky,PrintLandscape} from '../../components/Sky';
@@ -41,6 +41,16 @@ export default function Kit({early,trial}:{early:boolean;trial:number}){
   const [brand,setBrand]=useBrand(),faces=useFaces(),[edit,setEdit]=useState<{start:Identity;view:'board'|'profile'|'logo'}>(),[like,setLike]=useState<string>();
   // The wall links here with ?from=, so a brand you were looking at is already picked.
   useEffect(()=>{const from=new URLSearchParams(location.search).get('from');if(from&&BRANDS.some(b=>b.name===from))setLike(from);},[]);
+  // A link can bring a name and a color. They fill an empty brand; next to a saved one they are only offered.
+  const [offer,setOffer]=useState<{name?:string;color?:string}>();
+  useEffect(()=>{
+    const u=new URL(location.href),got=linkedBrand(u.search),mine=savedBrand();
+    if(!u.searchParams.has('name')&&!u.searchParams.has('color'))return;
+    if(got.name||got.color){if(mine.name.trim()||mine.color||mine.mark)setOffer(got);else setBrand({...mine,...got});}
+    // Taken off the address bar, so a reload does not bring them back over what was changed since.
+    u.searchParams.delete('name');u.searchParams.delete('color');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  },[]);
+  const offered=offer&&(offer.name&&offer.name!==brand.name.trim()||offer.color&&offer.color!==brand.color?.toLowerCase())?offer:undefined;
   const liked=BRANDS.find(b=>b.name===like),tryOn=liked?liked.posts.slice(0,6):NEXT;
   // A first identity from the Venice text model: it writes the one line and picks the symbol, letters and cover.
   const [about,setAbout]=useState(''),[busy,setBusy]=useState(false),[said,setSaid]=useState('');
@@ -83,6 +93,7 @@ export default function Kit({early,trial}:{early:boolean;trial:number}){
         <h1>Your logo and X&nbsp;profile</h1>
         <p>Type your name once. A logo, a brand board, a profile picture and an X cover redraw as you type. Whatever you set here goes onto every real post you remake.</p>
         <BrandBar/>
+        {offered&&<p className="maker-links" role="status"><span>Your link brought {offered.name&&<b>{offered.name}</b>}{offered.name&&offered.color&&' and '}{offered.color&&<>the color <i className="link-color" style={{background:offered.color}}/> {offered.color}</>}. Your saved brand is unchanged.</span><button onClick={()=>{setBrand({...brand,...offered});setOffer(undefined);}}>Use {offered.name&&offered.color?'them':'it'}</button><button onClick={()=>setOffer(undefined)}>Keep mine</button></p>}
         <div className="kit-ask">
           <label htmlFor="about">Or tell Venice what you do</label>
           <textarea id="about" rows={2} maxLength={500} placeholder="We deliver fresh pasta kits to home cooks in Lisbon, every Friday." value={about} onChange={e=>setAbout(e.target.value)}/>

@@ -123,6 +123,23 @@ test('when mail is too slow, the people not told are named and keep their credit
   for(const id of ids)assert.equal((await a.account(id))!.creditMicros,5*CREDIT_MICROS);
 });
 
+test('a visit from X or Instagram is told by the link or the site it came from, and nothing else is read',async()=>{
+  const {source}=await import('../apps/web/src/components/Count');
+  assert.equal(source('?s=x',''),'x');assert.equal(source('?s=ig','https://t.co/abc'),'ig','the mark in the link wins');
+  assert.equal(source('','https://t.co/abc'),'x');assert.equal(source('','https://x.com/home'),'x');assert.equal(source('','https://l.instagram.com/?u=1'),'ig');
+  for(const from of ['','not a url','https://example.com/?s=x','https://notx.com/','https://t.co.evil.example/','https://instagram.com.evil.example/'])assert.equal(source('?s=other',from),undefined,from);
+});
+
+test('Vercel Web Analytics hears the path of public pages only',async()=>{
+  const {shareable}=await import('../apps/web/src/components/Visits');
+  assert.equal(shareable('https://useblew.xyz/create?shape=wide&prompt=our%20secret%20launch#x'),'https://useblew.xyz/create','a prompt never leaves');
+  assert.equal(shareable('https://useblew.xyz/inspiration?q=layoffs'),'https://useblew.xyz/inspiration');assert.equal(shareable('https://useblew.xyz/'),'https://useblew.xyz/');
+  for(const p of ['/upload/abc123','/oauth/authorize?code=1','/sign-in?next=/people','/account','/people','/Upload/abc','not a url'])assert.equal(shareable(p.startsWith('/')?'https://useblew.xyz'+p:p),null,p);
+  // Every page the server marks as private is also kept from it.
+  const config=fs.readFileSync(new URL('../apps/web/next.config.ts',import.meta.url),'utf8'),list=config.match(/return \[('\/oauth[^\]]+)\]/)![1].match(/'([^']+)'/g)!.map(s=>s.slice(1,-1));
+  assert.ok(list.length>=5);for(const p of list)assert.equal(shareable('https://useblew.xyz'+p.replace('/:path*','/x')),null,p);
+});
+
 test('joining stops at a flood',async()=>early(async()=>{
   const a=new Accounts(memoryDb(),()=>5_000_000);
   for(let i=0;i<300;i++)await a.joinList(`p${i}@example.com`);

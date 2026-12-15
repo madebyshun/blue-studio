@@ -31,8 +31,9 @@ export default function Privacy(){
     </section>
     <section>
       <h2>Counting visits</h2>
-      <p>Blew counts how many times a few steps happen each day: opening the site, the wall, a post or Create, saving a graphic, asking Venice to write, asking for a sign-in code, a new account, and an approved picture. Each is one number per day. No cookie, address, account or page is kept with it, so it cannot say who did what.</p>
-      <p>A mark in your browser’s session storage keeps a reload from counting twice; it never leaves your browser. Browsers that send Do Not Track or Global Privacy Control are not counted. Blew uses no outside analytics.</p>
+      <p>Blew counts how many times a few steps happen each day: opening the site, the wall, a post or Create, saving a graphic, asking Venice to write, asking for a sign-in code, a new account, and an approved picture. It also counts how many visits came from a link on X or on Instagram. Each is one number per day. No cookie, address, account or page is kept with it, so it cannot say who did what.</p>
+      <p>A mark in your browser’s session storage keeps a reload from counting twice; it never leaves your browser. Browsers that send Do Not Track or Global Privacy Control are not counted.</p>
+      <p>Blew also uses Vercel Web Analytics, from the company that hosts this site, to see which pages are opened, from which site, and from what kind of device and country. It sets no cookie. We send it the page’s path only: anything after the question mark, such as a prompt or a search, is removed first. Your account, sign-in and upload pages are never reported, and it stays off for browsers that send Do Not Track or Global Privacy Control.</p>
     </section>
     <section>
       <h2>What you make in your browser</h2>
