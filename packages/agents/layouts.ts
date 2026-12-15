@@ -277,13 +277,13 @@ export function compose(p:Post,size:Size,letters?:Face):string{
     return svg(c.bg,`<pattern id="g${id}" width="${n(step)}" height="${n(step)}" patternUnits="userSpaceOnUse"><circle cx="${n(step/2)}" cy="${n(step/2)}" r="${n(s*.0018)}" fill="${c.fg}" fill-opacity=".3"/></pattern>`,`<rect width="${w}" height="${h}" fill="url(#g${id})"/>${box}${pointer}`,head()+layer('headline',rows(g,m+pad,by+pad+g.height-g.size*.25,1.04,{fill:c.fg,font,weight:serif?400:700,track:-.035}))+layer('label',text(label,tx+q*.85+small*.5,ty+q*.8+small*1.2,ts,{fill:inkOn(tag),weight:700}))+f.out);
   }
   if(p.layout==='pair'){
-    const f=foot(),names=p.headline.split(/\s+[×xX+&]\s+/),both=names.length===2?names:[p.brand.name,p.headline],t=s*(wide?.3:.27),gap=s*.15,ht=fit(p.headline,tw,small*4.4,small*2,1.1,2);
+    const f=foot(),names=p.headline.split(/\s+[×xX+&]\s+/),both=names.length===2?names:[p.brand.name,p.headline],plus=/\s\+\s/.test(p.headline),t=s*(wide?.3:.27),gap=s*.15,ht=fit(p.headline,tw,small*4.4,small*2,1.1,2);
     const y0=roof,y1=f.y-small*1.6,total=t+small*2+ht.height,ty=y0+(y1-y0-total)/2,tiles=[signal?c.fg:p.brand.color,signal?c.deep:c.fg],own=!p.brand.mark&&both.includes(p.brand.name);
     // Too much to say for two tiles and a line: the plain layout has room for it.
     if(total>y1-y0)return plain();
     const art=both.map((name,i)=>{const x=i?cx+gap/2:cx-gap/2-t,letter=Array.from(name.trim())[0]??'';return `<rect x="${n(x)}" y="${n(ty)}" width="${n(t)}" height="${n(t)}" rx="${n(t*.23)}" fill="${tiles[i]}"/>`+text(letter,x+t/2,ty+t*.5+t*.2,t*.56,{fill:inkOn(tiles[i]),weight:700,anchor:'middle'});}).join('');
     const a=s*.02,yy=ty+t/2;
-    return svg(c.bg,`<radialGradient id="g${id}"><stop stop-color="${c.deep}"/><stop offset="1" stop-color="${c.bg}"/></radialGradient>`,`<rect width="${w}" height="${h}" fill="url(#g${id})"/>${art}<path d="M${n(cx-a)} ${n(yy-a)}L${n(cx+a)} ${n(yy+a)}M${n(cx+a)} ${n(yy-a)}L${n(cx-a)} ${n(yy+a)}" stroke="${c.fg}" stroke-width="${n(s*.006)}"/>`,
+    return svg(c.bg,`<radialGradient id="g${id}"><stop stop-color="${c.deep}"/><stop offset="1" stop-color="${c.bg}"/></radialGradient>`,`<rect width="${w}" height="${h}" fill="url(#g${id})"/>${art}<path d="${plus?`M${n(cx-a*1.2)} ${n(yy)}H${n(cx+a*1.2)}M${n(cx)} ${n(yy-a*1.2)}V${n(yy+a*1.2)}`:`M${n(cx-a)} ${n(yy-a)}L${n(cx+a)} ${n(yy+a)}M${n(cx+a)} ${n(yy-a)}L${n(cx-a)} ${n(yy+a)}`}" stroke="${c.fg}" stroke-width="${n(s*.006)}"/>`,
       (own?'':head())+layer('headline',rows(ht,cx,ty+total-ht.size*.2,1.1,{fill:c.fg,font,weight:serif?400:700,anchor,track:-.02}))+f.out);
   }
   if(p.layout==='poster'){

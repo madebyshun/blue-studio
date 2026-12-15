@@ -239,6 +239,9 @@ test('two names are joined by the sign their post uses',()=>{
     // Both names are words of their own, the sign is drawn, and a flat background has no light in it.
     assert.ok(f.svg.includes('>Kite</text>')&&f.svg.includes('>Partner</text>')&&!f.svg.includes('<ellipse'));
   }
+  // Two tiles carry a cross unless their post has a plus.
+  const tiles=(join?:'+')=>{const p=starter({topic:'partnership',start:{kind:'launch',style:'night',layout:'pair',color:'#2a62f0',ground:'#060408',...(join?{join}:{})}},'Kite');return [p.headline,render(p,['landscape'])[0].svg] as const;},[cross,a]=tiles(),[plus,b]=tiles('+');
+  assert.deepEqual([cross,plus],['Kite × Partner','Kite + Partner']);assert.notEqual(a.replaceAll('×','+'),b);
 });
 test('the sample words of every layout are refused in a finished post',async()=>{
   for(const l of LAYOUTS){

@@ -54,7 +54,7 @@ export function sizeOf(shot?:Pick<Shot,'w'|'h'>):Size{
 export const look=({ground,align,color:from}:Start,color=from):Pick<Post,'ground'|'align'>=>({...(ground?{ground:carry(ground,from,color)}:{}),...(align?{align}:{})});
 /** A post with the structure of a reference and placeholder words for the user to replace. */
 export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',color=r.start.color):Post{
-  const {kind,style,layout,align,join}=r.start,words:Partial<Post>=layout==='pair'||layout==='lockup'?{headline:`${name} ${layout==='lockup'?join??'|':'×'} Partner`,detail:'Say what the two of you made.'}:
+  const {kind,style,layout,align,join}=r.start,words:Partial<Post>=layout==='pair'||layout==='lockup'?{headline:`${name} ${join??(layout==='lockup'?'|':'×')} Partner`,detail:'Say what the two of you made.'}:
     layout==='ledger'&&kind==='funding'?{points:['Lead investor','Second investor','Third investor'],detail:'Replace with your round.'}:
     layout==='ledger'?{points:['First point','Second point','Third point']}:
     r.topic==='ui-ux'?{headline:'One thing is easier now',detail:'Say what changed on the screen.',label:'Interface'}:
