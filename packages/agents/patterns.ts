@@ -17,8 +17,8 @@ const counted=(l:Lesson):Lesson=>{
 };
 const WRITTEN:Partial<Record<Topic,Lesson>>={
   funding:{cover:'backers',hook:'How {all} rounds were announced.',fact:'{-letter} of {all} open with a number. They differ in what stands next to it.',whole:true,patterns:[
-    {wire:'number',name:'The number, alone',say:'One figure and almost nothing else. If the number is the news, let it be the picture.',ids:['2044096990729122119','1597258458323378176','1892609235789422724','2077746648193941833']},
-    {wire:'backers',name:'The number and the names',say:'The figure leads. Investors sit small, beside it or under it.',ids:['2112574570553393254','2123059725097177228','2131027278750437635','1963981711647379653','1998366234459742285','1988247741022318658','2105289745928528159','1983209114122760489','1892260204567265554','1770843544388771914','1919764286412362093','1888984591605596493']},
+    {wire:'number',name:'The number, alone',say:'One figure and almost nothing else. If the number is the news, let it be the picture.',ids:['2044096990729122119','1597258458323378176','1892609235789422724','2077746648193941833','2062595323470717093']},
+    {wire:'backers',name:'The number and the names',say:'The figure leads. Investors sit small, beside it or under it.',ids:['2112574570553393254','2123059725097177228','2131027278750437635','1963981711647379653','1998366234459742285','1988247741022318658','2105289745928528159','1983209114122760489','1892260204567265554','1770843544388771914','1919764286412362093','1888984591605596493','1864324443448717715','1978499565406843393']},
     {wire:'object',name:'The number and one thing',say:'A column, a stack, the product itself. One thing carries the mood so the words can stay plain.',ids:['2125615579964833827','2100230847907459094','2038617491480453621','1937552137749401620']},
     {wire:'letter',name:'No number at first',say:'Only the name and the round, with room around them. The caption gives the sum.',ids:['1856336614651507155']}
   ]},
