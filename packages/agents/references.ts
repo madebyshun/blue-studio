@@ -1,6 +1,7 @@
 import data from './references.json';
 import shots from './reference-media.json';
-import {FRAMES as SHAPES,KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Size,type Style} from './posts';
+import {carry} from './layouts';
+import {FRAMES as SHAPES,KINDS,LAYOUTS,SAMPLES,SIZES,STYLES,type Kind,type Layout,type Post,type Size,type Style} from './posts';
 
 // Real posts, kept as links. Blew stores no copy of the text or media. The gallery shows posts with a
 // picture in reference-media.json, loaded from X’s own address. X refuses to serve clips to other sites, so those play in X’s embed. Agents can search every post: link plus our notes.
@@ -10,7 +11,9 @@ import {FRAMES,FRAME_NAMES,type Frame} from './frames';
 export const MEDIA=['video','image','link','text'] as const;
 export type Media=typeof MEDIA[number];
 export type Shot={src:string;w:number;h:number;avatar?:string};
-export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;frame?:Frame;look:string[];notice:string;borrow:string;start:{kind:Kind;style:Style;layout:Layout;color:string};shot?:Shot};
+/** What Make it yours opens on. ground is the background measured from the picture, join the sign between two names. */
+export type Start={kind:Kind;style:Style;layout:Layout;color:string;ground?:string;align?:'left'|'center';join?:'×'|'+'|'|'};
+export type Reference={id:string;handle:string;name:string;date:string;topic:Topic;media:Media;frame?:Frame;look:string[];notice:string;borrow:string;start:Start;shot?:Shot};
 
 export const REFERENCES=(data as Reference[]).map(r=>{const shot=(shots as Record<string,Shot>)[r.id];return shot?{...r,shot}:r;}).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 export const PICTURED=REFERENCES.filter(r=>r.shot);
@@ -29,7 +32,7 @@ const fromX=(url?:string)=>url===undefined||url.startsWith('https://pbs.twimg.co
 export const validShot=(s:Shot)=>s.w>0&&s.h>0&&fromX(s.src)&&fromX(s.avatar);
 export function validReference(r:Reference){
   return /^\d{8,20}$/.test(r.id)&&/^\w{1,15}$/.test(r.handle)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&TOPICS.includes(r.topic)&&MEDIA.includes(r.media)
-    &&r.look.length>0&&(r.frame?FRAMES.includes(r.frame):!r.shot)&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(!r.shot||validShot(r.shot));
+    &&r.look.length>0&&(r.frame?FRAMES.includes(r.frame):!r.shot)&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(r.start.ground?/^#[0-9a-f]{6}$/.test(r.start.ground):!r.shot)&&(!r.start.align||['left','center'].includes(r.start.align))&&(!r.start.join||['×','+','|'].includes(r.start.join))&&(!r.shot||validShot(r.shot));
 }
 
 // Sample words for the layouts that draw more than a headline. All of them are in PLACEHOLDERS in tools.ts, so none can reach a finished post.
@@ -45,19 +48,26 @@ const SAY:Partial<Record<Layout,Partial<Post>>>={
 export function sizeOf(shot?:Pick<Shot,'w'|'h'>):Size{
   if(!shot)return 'wide';
   const off=(s:Size)=>Math.abs(Math.log(shot.w/shot.h*SHAPES[s][1]/SHAPES[s][0]));
-  return (['wide','square','story'] as const).reduce((a,b)=>off(b)<off(a)?b:a);
+  return SIZES.reduce((a,b)=>off(b)<off(a)?b:a);
 }
+/** The background and the side the words stand on. With another brand color the background keeps its depth and takes the new hue. */
+export const look=({ground,align,color:from}:Start,color=from):Pick<Post,'ground'|'align'>=>({...(ground?{ground:carry(ground,from,color)}:{}),...(align?{align}:{})});
 /** A post with the structure of a reference and placeholder words for the user to replace. */
 export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',color=r.start.color):Post{
-  const {kind,style,layout}=r.start,words:Partial<Post>=layout==='pair'||layout==='lockup'?{headline:`${name} × Partner`,detail:'Say what the two of you made.'}:
+  const {kind,style,layout,align,join}=r.start,words:Partial<Post>=layout==='pair'||layout==='lockup'?{headline:`${name} ${layout==='lockup'?join??'|':'×'} Partner`,detail:'Say what the two of you made.'}:
     layout==='ledger'&&kind==='funding'?{points:['Lead investor','Second investor','Third investor'],detail:'Replace with your round.'}:
+    layout==='ledger'?{points:['First point','Second point','Third point']}:
     r.topic==='ui-ux'?{headline:'One thing is easier now',detail:'Say what changed on the screen.',label:'Interface'}:
     r.topic==='event'?{headline:'Save the date',detail:'Day, place and city',label:'Event'}:
     r.topic==='brand'?{headline:'We have a new look',detail:'Say what changed and why.',label:'New identity'}:{};
   // A post built around a figure keeps its own line under the number.
   const {headline,...more}=SAY[layout]??{},own=kind==='funding'||kind==='metric'?more:{...more,...(headline?{headline}:{})};
-  const made:Post={...SAMPLES[kind],...words,...own,layout,brand:{name,color,style}};
-  return layout==='bars'&&kind==='update'?{...made,figure:undefined}:made;
+  const made:Post={...SAMPLES[kind],...words,...own,layout,...look(r.start,color),brand:{name,color,style}};
+  if(layout==='bars'&&kind==='update')delete made.figure;
+  // A list only where the layout draws one, and nothing under a name that fills the picture: the posts on the wall have neither.
+  if(kind==='update'&&!['prompt','window','code','tiles','flow','bars','ledger'].includes(layout))delete made.points;
+  if(layout==='mark')delete made.detail;
+  return made;
 }
 
 const SAME:[RegExp,string][]=[

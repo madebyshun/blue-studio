@@ -174,7 +174,7 @@ const rpc=async(method:string,params?:unknown)=>(await dispatch(new Request('htt
 
 test('the server offers ready-made prompts and fills them in',async()=>{
   const hello=await rpc('initialize',{protocolVersion:'2025-06-18'});
-  assert.deepEqual(hello.result.capabilities,{tools:{},prompts:{}});assert.equal(hello.result.serverInfo.version,'0.21.0');
+  assert.deepEqual(hello.result.capabilities,{tools:{},prompts:{}});assert.equal(hello.result.serverInfo.version,'0.22.0');
   const {prompts}=(await rpc('prompts/list')).result;
   assert.deepEqual(prompts.map((p:{name:string})=>p.name),['picture','change_a_photo','launch_post','brand_kit','clip']);
   for(const p of prompts){assert.ok(p.title&&p.description);assert.equal('text' in p,false);for(const a of p.arguments)assert.ok(a.name&&a.description);}

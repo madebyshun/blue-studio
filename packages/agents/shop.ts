@@ -7,7 +7,7 @@ import {siteOrigin} from '../platform/site';
 import {readBody} from './http';
 import {drawable,undrawable} from './letters';
 import {lettersFor} from './marks';
-import {SIZES,STYLES,render,wordsOf,type Post,type Size} from './posts';
+import {SET,SIZES,STYLES,render,wordsOf,type Post,type Size} from './posts';
 import {WriterOff,draftInput,draftPost} from './writer';
 
 /**
@@ -166,7 +166,7 @@ export async function sellPost(req:Request,svc=services):Promise<Response>{
   if(!mine.changes)return reply(409,{error:'in_progress',message:'This post is being made. Send the same request again in a moment.'},{'Retry-After':'10'});
   let made:Made;
   try{
-    const {sizes,...news}=input.data;made={...await svc.write({...news},'x402:'+digest(who).slice(0,24),db),sizes:sizes??SIZES};
+    const {sizes,...news}=input.data;made={...await svc.write({...news},'x402:'+digest(who).slice(0,24),db),sizes:sizes??SET};
     const bad=await boxes(wordsOf(made.post));
     if(bad){await db.db.run("DELETE FROM agent_orders WHERE id=? AND state='running'",order);return reply(422,{error:'not_made',message:bad+' Nothing was charged. Say the news in other letters and send it again with the same payment.',charged:false});}
     await files(made.post,made.sizes); // a post that cannot be drawn is not charged

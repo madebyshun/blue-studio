@@ -11,7 +11,10 @@ export const ARTS=['rise','shift','orbit','seats','field'] as const;
 export const LAYOUTS=['rays','glow','contour','neon','giant','cursor','pair','poster','spot','labels','blocks','card','ledger','quiet','mark','icon','prompt','window','code','tiles','flow','bars','lockup','mesh','horizon','dots','stack'] as const;
 /** Layouts that draw the list itself. Without points they fall back to a plainer one. */
 export const LISTED:readonly Layout[]=['tiles','flow','bars'];
-export const SIZES=['wide','square','story'] as const;
+/** Every size a post can be drawn in. */
+export const SIZES=['landscape','wide','square','portrait','story'] as const;
+/** What a post comes in when nobody asks for a size. */
+export const SET:readonly Size[]=['wide','square','story'];
 export type Kind=typeof KINDS[number];
 export type Style=typeof STYLES[number];
 export type Art=typeof ARTS[number];
@@ -33,7 +36,9 @@ const fields=z.strictObject({
   detail:line(110).optional(),
   figure:line(10).optional().describe('A verified number from the user, such as $4M or 10,000. Never estimate it.'),
   points:z.array(line(44)).min(1).max(4).optional().describe('Short list: changes in an update, or open roles'),
-  layout:z.enum(LAYOUTS).optional().describe('Full-frame layout. rays: a big figure over light beams. glow: words inside a soft glow. contour: map lines. neon: lit frame. giant: words fill the frame. cursor: words in a selection box. pair: two names, headline written as "A × B". poster: event poster with a burst. spot: one small lit control. labels: each line on its own label strip. blocks: color blocks with the message in the dark one. card: one white card over soft color. ledger: a big figure with the points in ruled cells, good for investors. quiet: one statement in an empty frame. mark: the brand’s logo or name is the picture. icon: an app icon with the message under it. prompt: the headline typed in an input box, points as its buttons. window: the headline beside a product window, points as its rows. code: the headline as a command, points as the output. tiles: each point is a card. flow: each point is a step with arrows between. bars: a bar chart; every point is a name and a number the user gave, such as “Ours 42”. lockup: two names on one line, headline written as “A × B”. mesh: words on a soft gradient. horizon: words above the lit edge of a planet. dots: a field of dots over large words. stack: the headline beside a pile of slabs. Leave out when using image_id.'),
+  layout:z.enum(LAYOUTS).optional().describe('Full-frame layout. rays: a big figure over light beams. glow: words inside a soft glow. contour: map lines. neon: lit frame. giant: words fill the frame. cursor: words in a selection box. pair: two names, headline written as "A × B". poster: event poster with a burst. spot: one small lit control. labels: each line on its own label strip. blocks: color blocks with the message in the dark one. card: one white card over soft color. ledger: a big figure with the points in ruled cells, good for investors. quiet: one statement in an empty frame. mark: the brand’s logo or name is the picture. icon: an app icon with the message under it. prompt: the headline typed in an input box, points as its buttons. window: the headline beside a product window, points as its rows. code: the headline as a command, points as the output. tiles: each point is a card. flow: each point is a step with arrows between. bars: a bar chart; every point is a name and a number the user gave, such as “Ours 42”. lockup: two names on one line, headline written as “A × B”, “A + B” or “A | B”; that sign is drawn between them. mesh: words on a soft gradient. horizon: words above the lit edge of a planet. dots: a field of dots over large words. stack: the headline beside a pile of slabs. Leave out when using image_id.'),
+  ground:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Background color as #rrggbb, for layouts. Text turns dark or light to stay readable. Left out, brand.style decides the background.'),
+  align:z.enum(['left','center']).optional().describe('Where the words stand in quiet, mesh, horizon, contour, rays and giant. Left out, the layout decides.'),
   art:z.enum(ARTS).optional().describe('Abstract shape for posts without a layout. Each kind has a default.'),
   label:line(24).optional().describe('Small line above the headline. Set it when the post is not in English.')
 });
@@ -47,7 +52,7 @@ export const wordsOf=(p:Post)=>[p.brand.name,p.brand.url,p.label,p.headline,p.de
 
 export const LABELS:Record<Kind,string>={launch:'Introducing',update:'What’s new',funding:'Funding',hiring:'We’re hiring',metric:'Milestone'};
 const DEFAULT_ART:Record<Kind,Art>={launch:'rise',update:'shift',funding:'orbit',hiring:'seats',metric:'field'};
-export const FRAMES:Record<Size,[number,number]>={wide:[1200,630],square:[1080,1080],story:[1080,1920]};
+export const FRAMES:Record<Size,[number,number]>={landscape:[1200,675],wide:[1200,630],square:[1080,1080],portrait:[1080,1350],story:[1080,1920]};
 export const INK='#111216',PAPER='#fbf6ec',WHITE='#ffffff',NIGHT='#0b0d14';
 
 const rgb=(hex:string)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
@@ -146,12 +151,12 @@ export function brandHead(p:Post,size:Size,letters:Face|undefined,o:{x:number;to
 }
 function draw(p:Post,size:Size,photo?:string,letters?:Face){
   if(p.layout&&!photo)return compose(p,size,letters);
-  const [w,h]=FRAMES[size],wide=size==='wide',story=size==='story',{style}=p.brand;
+  const [w,h]=FRAMES[size],wide=w>h,story=size==='story',{style}=p.brand;
   const c=palette(p.brand),serif=style==='paper';
   const sans="'Helvetica Neue',Helvetica,Arial,sans-serif",display=serif?"Georgia,'Times New Roman',serif":sans;
   const m=wide?64:72,small=wide?25:story?38:31,inset=style==='paper'?(wide?32:40):0;
   const top=story?250:m,bottom=story?h-260:h-m; // keep clear of story controls
-  const art:Box=wide?{x:772,y:inset,w:w-772-inset,h:h-inset*2}:story?{x:inset,y:380,w:w-inset*2,h:560}:{x:inset,y:m+62,w:w-inset*2,h:352};
+  const art:Box=wide?{x:772,y:inset,w:w-772-inset,h:h-inset*2}:story?{x:inset,y:380,w:w-inset*2,h:560}:{x:inset,y:m+62,w:w-inset*2,h:h-728};
   if(photo&&!wide)art.h=story?900:560; // a product needs more room than a pattern
   const tw=wide?660:w-m*2;
   const text=(value:string,x:number,y:number,px:number,o:{fill?:string;weight?:number;font?:string;anchor?:string;track?:number}={})=>
@@ -211,7 +216,7 @@ function draw(p:Post,size:Size,photo?:string,letters?:Face){
 
 const slug=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'brand';
 /** photo is a PNG or JPEG data URI that takes the place of the abstract art. letters are needed when the brand has a logo: see lettersFor in marks.ts. */
-export function render(p:Post,sizes:readonly Size[]=SIZES,photo?:string,letters?:Face){
+export function render(p:Post,sizes:readonly Size[]=SET,photo?:string,letters?:Face){
   if(photo&&!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(photo))throw new Error('Invalid image');
   return sizes.map(size=>({name:`${slug(p.brand.name)}-${p.kind}-${size}.svg`,size,width:FRAMES[size][0],height:FRAMES[size][1],svg:draw(p,size,photo,letters)}));
 }

@@ -40,7 +40,7 @@ const small=(src:string)=>src.replace('name=medium','name=small');
 const ABOUT:[string,string][]=[
   ['How are posts picked?','By hand, against a written standard. The picture has to be a graphic you could build yourself, carry one idea, stay within two colors, and read at the size of a phone. Photos, portraits, webinar cards and cluttered screenshots are left out. No brand has more than five posts.'],
   ['Can I reuse a post?','No. Each post belongs to the team that made it. Borrow its structure: where the number sits, how much is left empty, what is cropped. Make it yours then draws a new post with your own words.'],
-  ['What does Make it yours give me?','A post with your name, color and logo in three sizes, as PNG and as SVG you can still edit. It is free and needs no account.'],
+  ['What does Make it yours give me?','A post with the layout, the background and the shape of the one beside it, in your name, color and logo. Change any of it, pick one of five sizes, and save it as PNG and as SVG you can still edit. It is free and needs no account.'],
   ['What needs an account?','Connecting your assistant, and making pictures or video with Venice. Those always show a price before anything runs.'],
   ['Where do the pictures load from?','From X. Blew keeps the link and its own notes, not a copy, so credit stays with the author.']
 ];

@@ -482,6 +482,7 @@ html:has(.wall-page){background:var(--w-bg)}
 .gal-fields label{display:block;margin:0 0 14px;font-size:15px;font-weight:600}
 .gal-fields :is(input,textarea,select):not([type=color]){display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--p-line-2);border-radius:9px;background:var(--p-card);font-weight:400;font-size:16px;resize:vertical}
 .gal-pair{display:grid;grid-template-columns:1fr 84px;gap:12px}
+.gal-pair.three{grid-template-columns:1fr 64px 92px}
 .gal-fields input[type=color]{display:block;width:100%;height:47px;margin-top:6px;padding:4px;border:1px solid var(--p-line-2);border-radius:9px;background:var(--p-card);cursor:pointer}
 .gal-styles{display:flex;gap:4px;margin:6px 0 16px;border:0;padding:0}
 .gal-styles button{flex:1;padding:0 6px;background:var(--sky-paper-2);text-transform:capitalize}
@@ -694,6 +695,7 @@ html:has(.wall-page){background:var(--w-bg)}
   .gal-stage{padding:18px;grid-template-rows:auto auto}
   .gal-stage img{max-height:46dvh}
   .gal-form{display:block}.gal-fields{overflow:visible}
+  .gal-sizes button{padding:0 10px}
   .gal-actions{position:sticky;bottom:0;background:var(--sky-paper)}
   .mc-hero,.mc-faq{grid-template-columns:1fr;align-items:start}
   .maker label i{display:none}.maker label{text-transform:capitalize}

@@ -34,7 +34,7 @@ test('a picture is the same on a machine with no font installed',{timeout:120_00
       console.log(JSON.stringify({proofs:(await renderProofs(files)).map(p=>p.mimeType+hash(p.data)),bare:hash(await sharp(Buffer.from(${JSON.stringify(one(plain,'Calm Inbox'))})).raw().toBuffer())}));`;
     const run=(env:Record<string,string>)=>JSON.parse(execFileSync(process.execPath,['--import','tsx','--input-type=module','-e',script],{env:{...process.env,...env},encoding:'utf8',stdio:['ignore','pipe','ignore']}));
     const here=run({}),bare=run({PANGOCAIRO_BACKEND:'fc',FONTCONFIG_FILE:path.join(dir,'fonts.conf'),FONTCONFIG_PATH:dir});
-    assert.equal(here.proofs.length,12);assert.ok(here.proofs.every((p:string)=>p.startsWith('image/jpeg')));
+    assert.equal(here.proofs.length,4*SIZES.length);assert.ok(here.proofs.every((p:string)=>p.startsWith('image/jpeg')));
     assert.deepEqual(bare.proofs,here.proofs);
     if(process.platform==='darwin')assert.notEqual(bare.bare,here.bare,'the machine without fonts is not really without fonts');
   }finally{rmSync(dir,{recursive:true,force:true});}

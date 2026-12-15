@@ -30,7 +30,7 @@ export default function Remake({r}:{r:Reference}){
   const [news,setNews]=useState(''),[draft,setDraft]=useState<{post:Post;by:{model:string;input_tokens:number;output_tokens:number}}>(),[busy,setBusy]=useState(false),[said,setSaid]=useState('');
   const mine=useMemo(()=>{
     const base=starter(r,brand.name.trim()||'Your brand',brand.color);
-    return withLogo(draft?{...draft.post,brand:{...draft.post.brand,name:base.brand.name,color:base.brand.color}}:base,brand);
+    return withLogo(draft?{...draft.post,ground:base.ground,align:base.align,brand:{...draft.post.brand,name:base.brand.name,color:base.brand.color}}:base,brand);
   },[r,brand,draft]);
   async function write(){
     if(busy)return;

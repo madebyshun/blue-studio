@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,SAMPLES,brandKit,contrast,post,postFields,render,wordsOf,type Post,type Size} from './posts';
+import {ARTS,KINDS,LAYOUTS,SET,SIZES,STYLES,SAMPLES,brandKit,contrast,post,postFields,render,wordsOf,type Post,type Size} from './posts';
 import {lettersFor} from './marks';
 import {FACES,MARKS,brandBoard,brandFiles,colorCheck,defaultsCheck,identity,kit,loadFace,missing} from './profile';
 import {renderProofs} from './proof';
@@ -16,7 +16,7 @@ import {guideFor,guideInput} from './guides';
 
 // The public tool set. References, posts and brands cost nothing. Images and video go to Venice
 // only after a quote is approved, and need an account (Context).
-const sizes=z.array(z.enum(SIZES)).min(1).max(3).optional().describe('Defaults to all three: wide 1200x630, square 1080x1080, story 1080x1920');
+const sizes=z.array(z.enum(SIZES)).min(1).max(SIZES.length).optional().describe('wide 1200x630, square 1080x1080 and story 1080x1920 when left out. Also landscape 1200x675 and portrait 1080x1350.');
 const image_id=idSchema.optional().describe('A photo or generated image from this account to use as the artwork');
 const find=z.strictObject({
   query:z.string().max(100).default('').describe('Words such as dark, chart, serif, postcard, or a brand name'),
@@ -29,12 +29,12 @@ const brandChange=z.strictObject({name:brandKit.shape.name,color:z.string().rege
 const changes=z.strictObject({
   brand:brandChange,kind:z.enum(KINDS),headline:postFields.shape.headline,
   detail:postFields.shape.detail.unwrap().nullable(),figure:postFields.shape.figure.unwrap().nullable(),
-  points:postFields.shape.points.unwrap().nullable(),label:postFields.shape.label.unwrap().nullable(),layout:z.enum(LAYOUTS).nullable(),art:z.enum(ARTS).nullable()
+  points:postFields.shape.points.unwrap().nullable(),label:postFields.shape.label.unwrap().nullable(),layout:z.enum(LAYOUTS).nullable(),ground:postFields.shape.ground.unwrap().nullable(),align:postFields.shape.align.unwrap().nullable(),art:z.enum(ARTS).nullable()
 }).partial().describe('Only what should change. Use null to remove an optional field.');
 const revise=z.strictObject({post:postFields.describe('The post object from the previous result, unchanged'),changes,image_id:image_id.describe('Pass the same image_id to keep the picture, or another one to swap it'),sizes});
 
 const brandKitInput=identity.extend({competitor_colors:z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(8).optional().describe('Main colors of the nearest competitors as #rrggbb. Used only to check that color stands apart.')});
-const PLACEHOLDERS=/^(\$0M|0,000|your brand|replace with .*|say what .*|day, place and city|save the date|we have a new look|one thing is easier now|.* × partner|(lead|second|third) investor|(first|second|third|fourth) (button|task|result|feature|step)|type what you need here|npx your-product init|four things are new|from idea to live|compared on one task|yours 40|second 30|third 20|fourth 10)$/i;
+const PLACEHOLDERS=/^(\$0M|0,000|your brand|replace with .*|say what .*|day, place and city|save the date|we have a new look|one thing is easier now|.* [×+|] partner|(lead|second|third) investor|(first|second|third|fourth) (button|task|result|feature|step|point)|type what you need here|npx your-product init|four things are new|from idea to live|compared on one task|yours 40|second 30|third 20|fourth 10)$/i;
 const schema=(s:z.ZodType)=>z.toJSONSchema(s,{io:'input'});
 const hints=(readOnlyHint:boolean,openWorldHint=false,idempotentHint=true)=>({readOnlyHint,destructiveHint:false,idempotentHint,openWorldHint});
 const FREE=[
@@ -79,7 +79,7 @@ async function deliver(p:Post,wanted:readonly Size[]|undefined,imageId:string|un
   if(imageId&&!c)throw new ToolError('Using a picture needs a Blew account. Connect over HTTP and sign in.');
   let letters;
   try{letters=await lettersFor(p.brand);}catch(e){throw new ToolError((e as Error).message);}
-  const files=render(p,SIZES.filter(s=>!wanted||wanted.includes(s)),imageId?await creative.photoData(c!,imageId):undefined,letters);
+  const files=render(p,SIZES.filter(s=>(wanted??SET).includes(s)),imageId?await creative.photoData(c!,imageId):undefined,letters);
   // Said before the pictures are shown, because in them these letters are only boxes.
   const boxes=await undrawable(wordsOf(p)),warn=boxes.length?{png_warning:`Blew cannot draw these letters in a PNG or preview yet: ${boxes.slice(0,12).join(' ')}. Only the SVG shows them. Tell the user, and use the SVG or other words.`}:{};
   const proofs=await renderProofs(files.map(f=>f.svg)),keep={...extra,post:p,...(imageId?{image_id:imageId}:{}),...warn};
@@ -124,7 +124,7 @@ async function run(name:string|undefined,args:unknown,c?:Context):Promise<ToolRe
     return {content:[json({matches:found.length,library:REFERENCES.length,...(found.length?{}:{note:'Nothing matched, so these are the newest.'}),topics:TOPICS,
       ...(chosen?.by?{picked_by:chosen.by}:{}),...(chosen?.note?{ranking:chosen.note}:{}),
       posts:shown.map(r=>({...(chosen?.why.has(r.id)?{why_this_one:chosen.why.get(r.id)}:{}),id:r.id,by:`${r.name} (@${r.handle})`,link:postUrl(r),date:r.date,topic:r.topic,media:r.media,look:r.look,on_screen:r.notice,borrow:r.borrow,start:r.start})),
-      next:'Show the user the links and say what each one does well. Then call create_post with a start (kind, layout, brand.style) and the user’s own words and color, or create_image with reference_id for a picture in that mood.'})]};
+      next:'Show the user the links and say what each one does well. Then call create_post with a start (kind, layout, brand.style, and ground and align when given) and the user’s own words and color, or create_image with reference_id for a picture in that mood.'})]};
   }
   if(name==='get_guide'){
     const parsed=guideInput.safeParse(args??{});

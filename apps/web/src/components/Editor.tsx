@@ -1,14 +1,16 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {MARKS,missing,type Mark} from '../../../../packages/agents/marks';
-import {LAYOUTS,SIZES,STYLES,post,render,type Layout,type Post,type Size} from '../../../../packages/agents/posts';
+import {LAYOUTS,NIGHT,PAPER,SIZES,STYLES,WHITE,post,render,type Layout,type Post,type Size,type Style} from '../../../../packages/agents/posts';
 import {drawable,useLetters} from './brand';
 import {MARK_NAMES} from './KitEditor';
 import {count} from './Count';
 import JoinList from './JoinList';
 
-const SIZE_NAMES:Record<Size,string>={wide:'Wide',square:'Square',story:'Story'};
+const SIZE_NAMES:Record<Size,string>={landscape:'16:9',wide:'Wide',square:'Square',portrait:'4:5',story:'Story'};
 const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells',quiet:'One quiet line',mark:'Your name, large',icon:'App icon',prompt:'Input box',window:'Product window',code:'Command line',tiles:'Cards in a grid',flow:'Steps with arrows',bars:'Bar chart',lockup:'Two names on one line',mesh:'Soft gradient',horizon:'Planet edge',dots:'Field of dots',stack:'Pile of slabs'};
+// The background each style brings. Signal stands on the brand color.
+const ON:Partial<Record<Style,string>>={night:NIGHT,paper:PAPER,grid:WHITE};
 const uri=(svg:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 function save(href:string,name:string){const a=document.createElement('a');a.href=href;a.download=name;a.click();}
 
@@ -55,13 +57,14 @@ export default function Editor({title,start,close,size:first='square'}:{title:st
       <div className="gal-form">
         <div className="gal-fields">
           <header><h3>{title}</h3><button onClick={()=>dialog.current?.close()}>Close</button></header>
-          <div className="gal-pair">
+          <div className={draft.layout?'gal-pair three':'gal-pair'}>
             <label>Brand<input value={draft.brand.name} maxLength={28} onChange={e=>change({...draft,brand:{...draft.brand,name:e.target.value}})}/></label>
             <label>Color<input type="color" value={draft.brand.color} onChange={e=>change({...draft,brand:{...draft.brand,color:e.target.value}})}/></label>
+            {draft.layout&&<label>Background<input type="color" value={draft.ground??ON[draft.brand.style]??draft.brand.color} onChange={e=>change({...draft,ground:e.target.value})}/></label>}
           </div>
           <label>Logo<select value={draft.brand.mark??''} onChange={e=>change({...draft,brand:{...draft.brand,mark:(e.target.value||undefined) as Mark|undefined}})}><option value="">None, name only</option>{MARKS.map(m=><option key={m} value={m}>{MARK_NAMES[m]}</option>)}</select></label>
           <label>Layout<select value={draft.layout??''} onChange={e=>change({...draft,layout:(e.target.value||undefined) as Layout|undefined})}>{LAYOUTS.map(l=><option key={l} value={l}>{LAYOUT_NAMES[l]}</option>)}<option value="">Pattern and text</option></select></label>
-          <div className="gal-styles" role="group" aria-label="Style">{STYLES.map(s=><button key={s} aria-pressed={draft.brand.style===s} onClick={()=>change({...draft,brand:{...draft.brand,style:s}})}>{s}</button>)}</div>
+          <div className="gal-styles" role="group" aria-label="Style">{STYLES.map(s=><button key={s} aria-pressed={draft.brand.style===s} onClick={()=>change({...draft,ground:undefined,brand:{...draft.brand,style:s}})}>{s}</button>)}</div>
           {usesFigure&&<label>{draft.kind==='update'?'Version':'Number'}<input value={draft.figure??''} maxLength={10} onChange={e=>change({...draft,figure:e.target.value})}/></label>}
           <label>Headline<textarea rows={2} value={draft.headline} maxLength={70} onChange={e=>change({...draft,headline:e.target.value.replace(/\n/g,' ')})}/></label>
           <label>Detail<textarea rows={2} value={draft.detail??''} maxLength={110} onChange={e=>change({...draft,detail:e.target.value.replace(/\n/g,' ')})}/></label>

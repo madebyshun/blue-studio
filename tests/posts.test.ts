@@ -5,8 +5,8 @@ import sharp from 'sharp';
 import {dispatch} from '../packages/agents/mcp';
 import {FRAMES,FRAME_FACE,FRAME_NAMES,FRAME_SAY} from '../packages/agents/frames';
 import {BRANDS,PICTURED,REFERENCES,alike,findReferences,mixed,sizeOf,starter,validReference,validShot} from '../packages/agents/references';
-import {bar} from '../packages/agents/layouts';
-import {ARTS,KINDS,LAYOUTS,LISTED,SIZES,STYLES,measure,post,render,type Post} from '../packages/agents/posts';
+import {bar,carry} from '../packages/agents/layouts';
+import {ARTS,KINDS,LAYOUTS,LISTED,SET,SIZES,STYLES,contrast,measure,post,render,type Post} from '../packages/agents/posts';
 import {MARKS,lettersFor,loadFace} from '../packages/agents/marks';
 
 const base:Post={brand:{name:'R&D <Lab>',color:'#0d47ff',style:'signal'},kind:'launch',headline:'Ship it'};
@@ -24,21 +24,21 @@ test('without an account, only the eight free tools are offered',async()=>{
 test('every kind, style and art rasterizes at its stated size',async()=>{
   for(const kind of KINDS)for(const style of STYLES)for(const art of ARTS){
     const files=render(post.parse({...base,kind,art,figure:'$4M',brand:{...base.brand,style}}));
-    assert.deepEqual(files.map(f=>f.size),[...SIZES]);
+    assert.deepEqual(files.map(f=>f.size),[...SET]);
     assert.ok(files.every(f=>f.svg.includes('R&amp;D &lt;Lab&gt;')&&!f.svg.includes('NaN')));
     if(art==='rise'){const m=await sharp(Buffer.from(files[0].svg)).metadata();assert.deepEqual([m.width,m.height],[1200,630]);}
   }
 });
 test('text stays inside the frame and cannot inject markup',()=>{
   const word=fc.string({minLength:1,maxLength:70,unit:fc.constantFrom(...'WMiaé ệđ<>&"0$.—'.split(''))});
-  fc.assert(fc.property(word,word,fc.array(word,{maxLength:4}),fc.constantFrom(...KINDS),fc.constantFrom(...STYLES),fc.constantFrom(undefined,...LAYOUTS),(headline,detail,points,kind,style,layout)=>{
-    const p=post.safeParse({brand:{name:'W'.repeat(28),color:'#777777',style,url:'example.com'},kind,layout,headline,detail,figure:'WWWWWWWWWW',...(points.length?{points}:{})});
+  fc.assert(fc.property(word,word,fc.array(word,{maxLength:4}),fc.constantFrom(...KINDS),fc.constantFrom(...STYLES),fc.constantFrom(undefined,...LAYOUTS),fc.constantFrom(undefined,'#000000','#fefefe','#8b4dff','#f2f1ed','#777777'),fc.constantFrom(undefined,'left' as const,'center' as const),(headline,detail,points,kind,style,layout,ground,align)=>{
+    const p=post.safeParse({brand:{name:'W'.repeat(28),color:'#777777',style,url:'example.com'},kind,layout,ground,align,headline,detail,figure:'WWWWWWWWWW',...(points.length?{points}:{})});
     if(!p.success)return;
-    for(const {svg,width,height} of render(p.data)){
+    for(const {svg,width,height} of render(p.data,SIZES)){
       const clean=svg.replace(/<text [^>]*>([^<>]*)<\/text>/g,(all,body)=>{
         const at=(k:string)=>Number(all.match(new RegExp(` ${k}="([-\\d.]+)"`))![1]);
         const value=body.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
-        const long=measure(value)*at('font-size'),start=at('x')-(all.includes('text-anchor="middle"')?long/2:0);
+        const long=measure(value)*at('font-size'),start=at('x')-(all.includes('text-anchor="middle"')?long/2:all.includes('text-anchor="end"')?long:0);
         assert.ok(start>=-1&&start+long<=width+1,`overflow in ${layout}: ${value}`);
         assert.ok(at('y')>0&&at('y')<height);
         return '';
@@ -198,13 +198,46 @@ test('a bar is only drawn from a number the user wrote at the end of a point',()
   for(const layout of LISTED)assert.ok(wide(undefined,layout).includes('Ship it'),layout);
 });
 test('what Make it yours opens on has the shape and the layout of the post beside it',()=>{
-  assert.deepEqual([[1600,900],[1080,1080],[1200,1000],[1080,1350],[900,1600]].map(([w,h])=>sizeOf({w,h})),['wide','square','square','square','story']);
+  assert.deepEqual([[1600,900],[1080,1080],[1200,1000],[1080,1350],[900,1600]].map(([w,h])=>sizeOf({w,h})),['landscape','square','square','portrait','story']);
   assert.equal(sizeOf(),'wide');
   for(const r of PICTURED){
     const p=starter(r),size=sizeOf(r.shot),[f]=render(p,[size]);
     assert.ok(!f.svg.includes('NaN')&&!f.svg.includes('undefined'),r.id);
     // The layout asked for is the one drawn: every layout names its clip after itself.
     assert.ok(f.svg.includes(`id="c${p.layout}${size}"`),`${r.id} asks for ${p.layout} and gets another layout`);
+  }
+});
+test('a background of its own is the one drawn, and every word on it can be read',()=>{
+  for(const r of PICTURED){
+    const p=starter(r),[f]=render(p,[sizeOf(r.shot)]);
+    assert.equal(p.ground,r.start.ground,r.id);assert.ok(f.svg.includes(`fill="${r.start.ground}"`),`${r.id} is not on ${r.start.ground}`);
+    assert.equal(p.align,r.start.align,r.id);
+  }
+  // The brand and the detail stand right on the background in these layouts, whatever color it has.
+  for(const ground of ['#000000','#ffffff','#8b4dff','#ff8c19','#cce101','#5f6b7d','#2a5253','#f4a3d8'])for(const layout of ['quiet','mark','tiles','flow','ledger','giant','prompt'] as const){
+    const [f]=render(post.parse({...base,detail:'One line.',layout,points:['One','Two'],ground}),['landscape']);
+    for(const id of ['brand','detail']){
+      const ink=new RegExp(`<g id="landscape-${id}">.*?fill="(#[0-9a-f]{6})"`).exec(f.svg)?.[1];if(!ink)continue;
+      assert.ok(contrast(ink,ground)>=3,`${layout} ${id}: ${ink} on ${ground}`);
+    }
+  }
+});
+test('another brand color keeps the depth of the background and takes its hue',()=>{
+  // Gray, black and white backgrounds belong to no brand, so they stay.
+  for(const gray of ['#000000','#0f0f0f','#f4f3f1','#ffffff'])assert.equal(carry(gray,'#3ecf8e','#ff5a1f'),gray);
+  assert.equal(carry('#0d3b2a','#3ecf8e','#3ecf8e'),'#0d3b2a');
+  // A full field of the brand color becomes the new color itself, never a louder version of it.
+  for(const field of ['#0052ff','#0052fe','#0a46e0'])assert.equal(carry(field,'#0052ff','#16794c'),'#16794c');
+  assert.ok(contrast(carry('#ee5f10','#ffb02e','#16794c'),'#16794c')>1.1);
+  const red=carry('#0b1a44','#1a56ff','#ff2020'),[r,g,b]=[1,3,5].map(i=>parseInt(red.slice(i,i+2),16));assert.ok(r>g&&r>b&&r<90,red);
+  assert.equal(starter({topic:'launch',start:{kind:'launch',style:'signal',layout:'quiet',color:'#0052ff',ground:'#0052ff'}},'Kite','#16794c').ground,'#16794c');
+});
+test('two names are joined by the sign their post uses',()=>{
+  for(const [join,said] of [['×','Kite × Partner'],['+','Kite + Partner'],[undefined,'Kite | Partner']] as const){
+    const p=starter({topic:'partnership',start:{kind:'launch',style:'signal',layout:'lockup',color:'#2a62f0',ground:'#eef2ff',...(join?{join}:{})}},'Kite');
+    assert.equal(p.headline,said);const [f]=render(p,['landscape']);
+    // Both names are words of their own, the sign is drawn, and a flat background has no light in it.
+    assert.ok(f.svg.includes('>Kite</text>')&&f.svg.includes('>Partner</text>')&&!f.svg.includes('<ellipse'));
   }
 });
 test('the sample words of every layout are refused in a finished post',async()=>{

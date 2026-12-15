@@ -4,8 +4,8 @@ import {store as defaultStore,uid,type Store} from '../storage/db';
 import {recordUsage,usageSince} from '../storage/usage';
 import {micros,safePrice} from '../domain/types';
 import {ProviderError,catalog,estimate,request} from '../venice/client';
-import {KINDS,LAYOUTS,STYLES,brandKit,post,type Post} from './posts';
-import {REFERENCES,type Reference} from './references';
+import {KINDS,LAYOUTS,SIZES,STYLES,brandKit,post,type Post} from './posts';
+import {REFERENCES,look,type Reference} from './references';
 import {FACES,MARKS} from './marks';
 import {BACKS,COVERS,identity,type Identity} from './profile';
 
@@ -75,7 +75,7 @@ export const draftInput=z.strictObject({
   // The style is only fixed when it is given. Otherwise the model chooses one that suits the news.
   brand:brandKit.extend({style:z.enum(STYLES).optional().describe('signal: full color. paper: cream and serif. night: dark. grid: white and strict. Left out, it is chosen to suit the news.')}).describe('The brand object, or name and color'),
   reference_id:z.string().regex(/^\d{8,20}$/).optional().describe('An id from find_references. The draft follows that post’s structure.'),
-  sizes:z.array(z.enum(['wide','square','story'])).min(1).optional()
+  sizes:z.array(z.enum(SIZES)).min(1).optional()
 });
 const written=z.object({kind:z.enum(KINDS),layout:z.enum(LAYOUTS).optional(),style:z.enum(STYLES).optional(),headline:words(70),detail:words(110).optional(),label:words(24).optional(),figure:words(10).optional(),points:z.array(words(44)).min(1).max(4).optional()});
 const numbers=(s:string)=>(s.match(/\d[\d.,]*\d|\d/g)??[]).map(n=>n.replace(/,/g,''));
@@ -104,7 +104,7 @@ export async function draftPost(input:z.output<typeof draftInput>,owner?:string,
   const {style,...fields}=made,kind=ref?.start.kind??made.kind;
   // Outside funding and metric a figure is printed beside the label, which only reads well for a version: “What’s new v2.4”, not “Beta 200”.
   if(kind!=='funding'&&kind!=='metric'&&!/^v?\d+(\.\d+)+$/i.test(fields.figure??''))delete fields.figure;
-  const checked=post.safeParse({...fields,...(ref?{kind:ref.start.kind,layout:ref.start.layout}:{}),...(fields.label?.toLowerCase()===input.brand.name.toLowerCase()?{label:undefined}:{}),brand:{...input.brand,style:ref?.start.style??input.brand.style??style}});
+  const checked=post.safeParse({...fields,...(ref?{kind:ref.start.kind,layout:ref.start.layout,...look(ref.start,input.brand.color)}:{}),...(fields.label?.toLowerCase()===input.brand.name.toLowerCase()?{label:undefined}:{}),brand:{...input.brand,style:ref?.start.style??input.brand.style??style}});
   if(!checked.success)throw new WriterOff('answer');
   return {post:checked.data,by:{provider:'Venice',model:a.name,privacy:a.privacy,input_tokens:a.inputTokens,output_tokens:a.outputTokens}};
 }

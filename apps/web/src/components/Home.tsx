@@ -65,7 +65,7 @@ export default async function Home(){
           <li>{PICTURED.length} posts picked by hand, each with a note on why it works</li>
           <li>Search by brand, topic or look</li>
           <li>The same structure with your name, color and logo</li>
-          <li>Wide, square and story sizes, as PNG and as SVG you can still edit</li>
+          <li>Five sizes, from 16:9 to story, as PNG and as SVG you can still edit</li>
         </ul>
         <p className="mk-go"><Link className="ag-btn" href="/inspiration">See the posts</Link><Link className="ag-btn line" href="/kit">Set your brand</Link></p>
       </div>
