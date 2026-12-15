@@ -1,6 +1,6 @@
 import data from './references.json';
 import shots from './reference-media.json';
-import {KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Style} from './posts';
+import {FRAMES as SHAPES,KINDS,LAYOUTS,SAMPLES,STYLES,type Kind,type Layout,type Post,type Size,type Style} from './posts';
 
 // Real posts, kept as links. Blew stores no copy of the text or media. The gallery shows posts with a
 // picture in reference-media.json, loaded from X’s own address. X refuses to serve clips to other sites, so those play in X’s embed. Agents can search every post: link plus our notes.
@@ -32,14 +32,32 @@ export function validReference(r:Reference){
     &&r.look.length>0&&(r.frame?FRAMES.includes(r.frame):!r.shot)&&!!r.notice&&!!r.borrow&&KINDS.includes(r.start.kind)&&STYLES.includes(r.start.style)&&LAYOUTS.includes(r.start.layout)&&/^#[0-9a-f]{6}$/.test(r.start.color)&&(!r.shot||validShot(r.shot));
 }
 
+// Sample words for the layouts that draw more than a headline. All of them are in PLACEHOLDERS in tools.ts, so none can reach a finished post.
+const SAY:Partial<Record<Layout,Partial<Post>>>={
+  prompt:{headline:'Type what you need here',detail:'Say what people can ask for.',points:['First button','Second button']},
+  window:{points:['First task','Second task','Third task']},
+  code:{headline:'npx your-product init',detail:'Say what one command sets up.',points:['First result','Second result']},
+  tiles:{headline:'Four things are new',detail:'Say what they add up to.',points:['First feature','Second feature','Third feature','Fourth feature']},
+  flow:{headline:'From idea to live',detail:'Say what happens at the end.',points:['First step','Second step','Third step']},
+  bars:{headline:'Compared on one task',detail:'Replace with numbers you measured.',label:'Benchmark',points:['Yours 40','Second 30','Third 20','Fourth 10']}
+};
+/** The size Blew makes that is closest to the shape of the post. */
+export function sizeOf(shot?:Pick<Shot,'w'|'h'>):Size{
+  if(!shot)return 'wide';
+  const off=(s:Size)=>Math.abs(Math.log(shot.w/shot.h*SHAPES[s][1]/SHAPES[s][0]));
+  return (['wide','square','story'] as const).reduce((a,b)=>off(b)<off(a)?b:a);
+}
 /** A post with the structure of a reference and placeholder words for the user to replace. */
 export function starter(r:Pick<Reference,'start'|'topic'>,name='Your brand',color=r.start.color):Post{
-  const {kind,style,layout}=r.start,words=layout==='pair'?{headline:`${name} × Partner`,detail:'Say what the two of you made.'}:
+  const {kind,style,layout}=r.start,words:Partial<Post>=layout==='pair'||layout==='lockup'?{headline:`${name} × Partner`,detail:'Say what the two of you made.'}:
     layout==='ledger'&&kind==='funding'?{points:['Lead investor','Second investor','Third investor'],detail:'Replace with your round.'}:
     r.topic==='ui-ux'?{headline:'One thing is easier now',detail:'Say what changed on the screen.',label:'Interface'}:
     r.topic==='event'?{headline:'Save the date',detail:'Day, place and city',label:'Event'}:
     r.topic==='brand'?{headline:'We have a new look',detail:'Say what changed and why.',label:'New identity'}:{};
-  return {...SAMPLES[kind],...words,layout,brand:{name,color,style}};
+  // A post built around a figure keeps its own line under the number.
+  const {headline,...more}=SAY[layout]??{},own=kind==='funding'||kind==='metric'?more:{...more,...(headline?{headline}:{})};
+  const made:Post={...SAMPLES[kind],...words,...own,layout,brand:{name,color,style}};
+  return layout==='bars'&&kind==='update'?{...made,figure:undefined}:made;
 }
 
 const SAME:[RegExp,string][]=[

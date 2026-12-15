@@ -24,7 +24,11 @@ const PROFILES:[Cover,Mark,FaceName,Back,string?][]=[
 ];
 // Six real posts to try the brand on: three whose structure suits a first announcement, then one each for hiring, a milestone and a partnership.
 const FIRST=['2105380890310492415','2112574570553393254','2066939366568804508'].map(id=>REFERENCES.find(r=>r.id===id)!);
-const NEXT=[...FIRST,...(['hiring','milestone','partnership'] as const).flatMap(t=>PICTURED.filter(r=>r.topic===t&&!FIRST.includes(r)).slice(0,1))];
+// No layout twice, and light ones where there are any: FIRST is all dark.
+const NEXT=(['hiring','milestone','partnership'] as const).reduce((out,t)=>{
+  const fresh=PICTURED.filter(r=>r.topic===t&&!out.some(o=>o.start.layout===r.start.layout));
+  return [...out,...[fresh.find(r=>r.start.style!=='night')??fresh[0]].filter(Boolean)];
+},[...FIRST]);
 const hide=(e:{currentTarget:HTMLElement})=>{e.currentTarget.style.display='none';};
 const ASK=[
   'Make us a logo, a profile picture and an X cover. We’re Kite, and our color is green.',

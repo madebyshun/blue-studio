@@ -432,6 +432,8 @@ html:has(.wall-page){background:var(--w-bg)}
 .br-notes a b{font-weight:600}.br-notes a span{color:var(--w-muted)}.br-notes a:hover span{color:var(--w-ink)}
 @media(max-width:640px){.br-notes a{grid-template-columns:1fr}.br-who>img{width:56px;height:56px;border-radius:14px}}
 .wall-stage{display:grid;justify-items:center;align-content:start;gap:16px;padding:8px 24px 24px;min-width:0}
+/* The post stays in view while its notes and the version made from it scroll past, so the two can be compared. */
+.post .wall-stage{position:sticky;top:72px;align-self:start}
 .wall-stage .ref-embed{width:min(550px,100%);min-height:340px;display:grid;color-scheme:light} /* a dark scheme here paints white corners behind X’s frame */
 .ref-embed>*{grid-area:1/1;min-width:0}.ref-embed>p{place-self:center;color:var(--w-dim)}.ref-embed a{color:var(--w-ink)}
 .wall-stage>img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 120px);border-radius:20px}
@@ -459,6 +461,7 @@ html:has(.wall-page){background:var(--w-bg)}
 .wall-write textarea::placeholder{color:var(--w-faint)}
 .wall-write p{margin:0;font-size:14px;line-height:1.45;color:var(--w-muted)}
 .wall-write .ag-btn[disabled]{opacity:.6}
+.wall-do .wall-note{margin:-2px 2px 4px;font-size:14px;line-height:1.45;color:var(--w-muted)}
 .wall-mine{padding:0;border:0;border-radius:12px;overflow:hidden;background:#ffffff;color:var(--sky-ink);font-weight:600}.wall-mine img{display:block;width:100%;height:auto}.wall-mine span{display:grid;place-items:center;min-height:52px}.wall-mine:hover span{background:var(--sky-paper-2)}
 .gal-none{max-width:var(--w);margin:auto;padding:72px 28px;text-align:center}
 .gal-none p{margin:12px 0 22px}
@@ -682,7 +685,7 @@ html:has(.wall-page){background:var(--w-bg)}
 @media(max-width:900px){
   .hm-made{grid-template-columns:1fr}
   .hm-does{grid-template-columns:repeat(2,minmax(0,1fr))}.cr{grid-template-columns:1fr}.md-list li{grid-template-columns:1fr}
-  .post{grid-template-columns:minmax(0,1fr)}.wall-stage{padding:12px}.wall-stage>img{max-height:70dvh}.wall-info{padding:12px 18px 24px}.post-more>div{columns:2}
+  .post{grid-template-columns:minmax(0,1fr)}.post .wall-stage{position:static}.wall-stage{padding:12px}.wall-stage>img{max-height:70dvh}.wall-info{padding:12px 18px 24px}.post-more>div{columns:2}
   .wall-pairs{grid-template-columns:1fr;padding:0 8px;margin-bottom:24px}.wall-pairs a:nth-child(n+2){display:none}
   .marks{grid-template-columns:repeat(4,minmax(0,1fr))}
   .logos{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.profiles{grid-template-columns:1fr}.make-sec{padding-left:12px;padding-right:12px}

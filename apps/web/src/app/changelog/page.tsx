@@ -57,7 +57,7 @@ export default function Changelog(){
       <p><b>Brand kit.</b> Type a name and get a logo, a brand board, a profile picture and an X cover. Save them one by one or as a zip. <Link href="/kit">Open the brand kit</Link>.</p>
       <p><b>Your logo on every post.</b> Choose a logo once, and posts carry it at the top.</p>
       <p><b>{PICTURED.length} real posts, each on its own page.</b> Every page says why the post works, links similar posts by look, and has a prompt to hand to your assistant.</p>
-      <p><b>{LAYOUTS.length} post layouts.</b> New this week: label strips, color blocks, a white card, and a figure with investors in ruled cells.</p>
+      <p><b>{LAYOUTS.length} post layouts, matched to the wall.</b> Make it yours now opens on the layout and the shape of the post beside it. New: an input box, a product window, a command line, cards, steps with arrows, a bar chart, two names on one line, your name or app icon alone, one quiet line, a soft gradient, a planet edge, a field of dots and a pile of slabs.</p>
       <p><b>Your brand as rules for a coding agent.</b> The brand kit now includes a DESIGN.md, tokens and a stylesheet, so the site your agent builds matches your logo.</p>
       <p><b>Open in Claude or ChatGPT.</b> Every post page can open your assistant with the remake prompt already written.</p>
       <p><b>For assistants.</b> A brand-kit skill, a check that your color stands apart from competitors, and a guard that stops sample words reaching a finished post.</p>

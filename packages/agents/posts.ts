@@ -8,7 +8,9 @@ export const KINDS=['launch','update','funding','hiring','metric'] as const;
 export const STYLES=['signal','paper','night','grid'] as const;
 export const ARTS=['rise','shift','orbit','seats','field'] as const;
 /** Full-frame layouts in layouts.ts. Without one, a post is a panel of abstract art over text. */
-export const LAYOUTS=['rays','glow','contour','neon','giant','cursor','pair','poster','spot','labels','blocks','card','ledger'] as const;
+export const LAYOUTS=['rays','glow','contour','neon','giant','cursor','pair','poster','spot','labels','blocks','card','ledger','quiet','mark','icon','prompt','window','code','tiles','flow','bars','lockup','mesh','horizon','dots','stack'] as const;
+/** Layouts that draw the list itself. Without points they fall back to a plainer one. */
+export const LISTED:readonly Layout[]=['tiles','flow','bars'];
 export const SIZES=['wide','square','story'] as const;
 export type Kind=typeof KINDS[number];
 export type Style=typeof STYLES[number];
@@ -31,7 +33,7 @@ const fields=z.strictObject({
   detail:line(110).optional(),
   figure:line(10).optional().describe('A verified number from the user, such as $4M or 10,000. Never estimate it.'),
   points:z.array(line(44)).min(1).max(4).optional().describe('Short list: changes in an update, or open roles'),
-  layout:z.enum(LAYOUTS).optional().describe('Full-frame layout. rays: a big figure over light beams. glow: words inside a soft glow. contour: map lines. neon: lit frame. giant: words fill the frame. cursor: words in a selection box. pair: two names, headline written as "A × B". poster: event poster with a burst. spot: one small lit control. labels: each line on its own label strip. blocks: color blocks with the message in the dark one. card: one white card over soft color. ledger: a big figure with the points in ruled cells, good for investors. Leave out when using image_id.'),
+  layout:z.enum(LAYOUTS).optional().describe('Full-frame layout. rays: a big figure over light beams. glow: words inside a soft glow. contour: map lines. neon: lit frame. giant: words fill the frame. cursor: words in a selection box. pair: two names, headline written as "A × B". poster: event poster with a burst. spot: one small lit control. labels: each line on its own label strip. blocks: color blocks with the message in the dark one. card: one white card over soft color. ledger: a big figure with the points in ruled cells, good for investors. quiet: one statement in an empty frame. mark: the brand’s logo or name is the picture. icon: an app icon with the message under it. prompt: the headline typed in an input box, points as its buttons. window: the headline beside a product window, points as its rows. code: the headline as a command, points as the output. tiles: each point is a card. flow: each point is a step with arrows between. bars: a bar chart; every point is a name and a number the user gave, such as “Ours 42”. lockup: two names on one line, headline written as “A × B”. mesh: words on a soft gradient. horizon: words above the lit edge of a planet. dots: a field of dots over large words. stack: the headline beside a pile of slabs. Leave out when using image_id.'),
   art:z.enum(ARTS).optional().describe('Abstract shape for posts without a layout. Each kind has a default.'),
   label:line(24).optional().describe('Small line above the headline. Set it when the post is not in English.')
 });

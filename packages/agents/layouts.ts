@@ -1,9 +1,9 @@
 import {INK,NIGHT,PAPER,WHITE,brandHead,contrast,escape,fit,inkOn,measure,mix,n,FRAMES,LABELS,type Post,type Size} from './posts';
-import type {Face} from './marks';
+import {signature,symbol,type Face} from './marks';
 
 // Full-frame layouts. Each takes the structure of a kind of post that works well on X and draws it from scratch
 // with the user's words and color: no borrowed artwork, logo, photo or copy.
-const SANS="'Helvetica Neue',Helvetica,Arial,sans-serif",SERIF="'Times New Roman',Times,serif";
+const SANS="'Helvetica Neue',Helvetica,Arial,sans-serif",SERIF="'Times New Roman',Times,serif",MONO="'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace";
 type Set={size:number;lines:string[]};
 type Style={fill:string;weight?:number;font?:string;anchor?:'start'|'middle';track?:number};
 const PI=Math.PI;
@@ -16,7 +16,25 @@ function scheme({color,style}:Post['brand']){
   return {bg,fg,accent:style==='night'?mix(color,WHITE,.18):color,deep:mix(bg,color,.16)};
 }
 
-export function compose(p:Post,size:Size,letters?:Face){
+/** The same color with its hue turned a little, so a gradient has somewhere to go. Grays stay gray. */
+export function turn(hex:string,by:number){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+  if(!d)return hex;
+  const sat=d/(1-Math.abs(2*l-1)),hue=((max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4)*60+by+720)%360,k=(i:number)=>(i+hue/30)%12,a=sat*Math.min(l,1-l);
+  return '#'+[0,8,4].map(i=>Math.round(255*Math.min(1,Math.max(0,l-a*Math.max(-1,Math.min(k(i)-3,9-k(i),1))))).toString(16).padStart(2,'0')).join('');
+}
+/** A point that ends in a number, such as "Ours 42" or "Cold start 1.2s", as a bar. Anything else is not one. */
+export function bar(item:string){
+  const m=/^(.*\S)\s+([$€£]?)(\d[\d,]*(?:\.\d+)?)\s?(%|x|ms|s|[KMBkmb])?$/.exec(item);
+  return m?{name:m[1].replace(/[:–-]$/,'').trim()||m[1],value:Number(m[3].replace(/,/g,''))*({k:1e3,m:1e6,b:1e9}[(m[4]??'').toLowerCase()]??1),said:item.slice(m[1].length).trim()}:undefined;
+}
+
+export function compose(p:Post,size:Size,letters?:Face):string{
+  const plain=()=>compose({...p,layout:'quiet'},size,letters);
+  // A layout that draws the list has nothing to draw without one.
+  if((p.layout==='tiles'||p.layout==='flow')&&!p.points)return plain();
+  const bars=p.layout==='bars'?(p.points??[]).map(bar):[];
+  if(p.layout==='bars'&&(bars.length<2||!bars.every(b=>b)||!bars.some(b=>b!.value>0)))return compose({...p,layout:'ledger'},size,letters);
   const [w,h]=FRAMES[size],wide=size==='wide',story=size==='story',s=Math.min(w,h),c=scheme(p.brand),cx=w/2;
   const m=wide?64:72,small=wide?25:story?38:31,top=story?250:m,bottom=story?h-260:h-m,tw=w-m*2,id=p.layout+size;
   const counts=!!p.figure&&(p.kind==='funding'||p.kind==='metric'),serif=p.brand.style==='paper'||p.layout==='rays'&&counts,font=serif?SERIF:SANS;
@@ -26,26 +44,27 @@ export function compose(p:Post,size:Size,letters?:Face){
   const one=(value:string,width:number,px:number)=>Math.min(px,width/measure(value));
   const rows=(f:Set,x:number,base:number,leading:number,o:Style)=>f.lines.map((l,i)=>text(l,x,base-(f.lines.length-1-i)*f.size*leading,f.size,o)).join('');
   const layer=(name:string,markup:string)=>`<g id="${size}-${name}">${markup}</g>`;
-  const left=['giant','poster','cursor','blocks','ledger'].includes(p.layout!),ax=left?m:cx,anchor=left?'start' as const:'middle' as const;
+  const left=['giant','poster','cursor','blocks','ledger','prompt','window','tiles','flow','bars','stack','dots'].includes(p.layout!),ax=left?m:cx,anchor=left?'start' as const:'middle' as const;
 
   // The quiet text at the foot of every layout. Returns where the main area may end.
-  function foot(fg=c.fg){
-    let y=bottom,out='';
+  function foot(fg=c.fg,o:{points?:boolean;width?:number}={}){
+    const tw=o.width??w-m*2;let y=bottom,out='';
     if(p.brand.url){out+=layer('url',text(p.brand.url,ax,y,one(p.brand.url,tw,small*.84),{fill:fg,weight:700,anchor}));y-=small*1.75;}
-    if(p.points){const gap=small*1.5;out+=layer('points',[...p.points].reverse().map((item,i)=>text(item,ax,y-i*gap,one(item,tw,small),{fill:fg,weight:700,anchor})).join(''));y-=gap*p.points.length+small*.2;}
+    if(p.points&&o.points!==false){const gap=small*1.5;out+=layer('points',[...p.points].reverse().map((item,i)=>text(item,ax,y-i*gap,one(item,tw,small),{fill:fg,weight:700,anchor})).join(''));y-=gap*p.points.length+small*.2;}
     if(p.detail){const d=fit(p.detail,left?Math.min(tw,small*26):Math.min(tw,small*24),small*4,small,1.32,3);out+=layer('detail',rows(d,ax,y,1.32,{fill:fg,anchor}));y-=d.height+small*.4;}
     return {out,y};
   }
   const head=(fg=c.fg)=>layer('brand',brandHead(p,size,letters,{x:ax,top,small,width:p.layout==='poster'?tw-s*.3:tw,fill:fg,centered:!left,fallback:text(p.brand.name,ax,top+small*.8,one(p.brand.name,tw,small*1.16),{fill:fg,weight:700,anchor,track:-.02})}));
   // Label, main line and the line under it, centered as one block between roof and floor.
-  function middle(width:number,roof:number,floor:number,max:number,fg=c.fg,o:{label?:boolean;lead?:number;weight?:number}={}){
+  function middle(width:number,roof:number,floor:number,max:number,fg=c.fg,o:{label?:boolean;lead?:number;weight?:number;tint?:string}={}){
     const lead=o.lead??1.02,lh=o.label===false?0:small*2,room=floor-roof-lh;
     const u=under?fit(under,Math.min(width,small*22),room*.34,small*1.7,1.14,3):undefined,uh=u?u.height+small*.9:0;
     const f=fit(main,width,room-uh,max,lead,counts?1:4),total=lh+f.height+uh;
     let y=roof+(floor-roof-total)/2,out='';
     if(lh){out+=layer('label',text(label,ax,y+small,one(label,width,small),{fill:fg,weight:700,anchor}));y+=lh;}
     const base=y+f.height-f.size*(lead-.78)*.9;
-    out+=layer(counts?'figure':'headline',rows(f,ax,base,lead,{fill:fg,font,weight:o.weight??(serif?400:700),anchor,track:serif?-.02:-.04}));
+    const look={font,weight:serif?400:o.weight??700,anchor,track:serif?-.02:-.04},last=o.tint&&f.lines.length>1?1:0;
+    out+=layer(counts?'figure':'headline',rows({...f,lines:f.lines.slice(0,f.lines.length-last)},ax,base-last*f.size*lead,lead,{fill:fg,...look})+(last?rows({...f,lines:f.lines.slice(-1)},ax,base,lead,{fill:o.tint!,...look}):''));
     if(u)out+=layer('headline',rows(u,ax,y+f.height+uh-small*.1,1.14,{fill:fg,font,weight:serif?400:700,anchor,track:-.015}));
     return {out,top:y-lh,bottom:y+f.height+uh};
   }
@@ -53,6 +72,139 @@ export function compose(p:Post,size:Size,letters?:Face){
   const blur=(name:string,by:number)=>`<filter id="${name}${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${n(by)}"/></filter>`;
   const use=(name:string)=>`filter="url(#${name}${id})"`;
   const roof=top+small*2.4;
+  // Never wider than asked, even when one long word cannot be broken.
+  const snug=(value:string,width:number,height:number,max:number,leading:number,lines=9)=>{const f=fit(value,width,height,max,leading,lines),over=Math.max(...f.lines.map(l=>measure(l)))*f.size/width;return over>1?{...f,size:f.size/over}:f;};
+  const wordy={font,weight:serif?400:700,track:serif?-.02:-.035},items=p.points??[],night=p.brand.style==='night',signal=p.brand.style==='signal';
+  // hot fills shapes. tag writes small words, so it has to be readable as well.
+  const hot=signal?c.fg:contrast(c.accent,c.bg)<1.5?c.fg:c.accent,tag=contrast(hot,c.bg)>=4.5?hot:c.fg,panel=signal?mix(c.bg,c.fg,.12):night?mix(c.bg,c.fg,.08):p.brand.style==='paper'?WHITE:mix(c.bg,INK,.04),edge=`stroke="${c.fg}" stroke-opacity="${night?.16:.1}" stroke-width="${n(s*.0022)}"`;
+  // Four plain shapes that stand where an icon would. They mean nothing on purpose.
+  const glyph=(k:number,x:number,y:number,r:number,fill:string)=>[`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${fill}"/>`,`<rect x="${n(x-r*.9)}" y="${n(y-r*.9)}" width="${n(r*1.8)}" height="${n(r*1.8)}" rx="${n(r*.35)}" fill="${fill}"/>`,`<path d="M${n(x)} ${n(y-r*1.15)}L${n(x+r*1.15)} ${n(y)}L${n(x)} ${n(y+r*1.15)}L${n(x-r*1.15)} ${n(y)}Z" fill="${fill}"/>`,`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r*.7)}" fill="none" stroke="${fill}" stroke-width="${n(r*.5)}"/>`][k%4];
+  // The message at the top left, with its small label above. Returns where it ends.
+  function opening(width:number,height:number,max:number,lines:number,y=roof+small*(wide?.3:.9)){
+    const line=counts?`${p.figure} ${p.headline}`:p.headline,lh=small*1.55,f=snug(line,width,height-lh,max,1.04,lines);
+    return {out:layer('label',text(label,m,y+small*.8,one(label,width,small*.92),{fill:tag,weight:700}))+layer('headline',rows(f,m-f.size*.03,y+lh+f.height-f.size*.24,1.04,{fill:c.fg,...wordy})),y:y+lh+f.height};
+  }
+
+  if(p.layout==='quiet'){
+    // One statement in the middle of an empty frame. The last line may take the color.
+    const f=foot();
+    return svg(c.bg,'','',head()+middle(tw*(counts?1:wide?.8:.94),roof,f.y-small*1.6,counts?(wide?300:story?420:360):wide?76:story?116:96,c.fg,{weight:600,lead:1.08,tint:!signal&&contrast(c.accent,c.bg)>=3?c.accent:undefined}).out+f.out);
+  }
+  if(p.layout==='mark'){
+    // The brand itself is the picture: its logo or name, large, with the message small at the foot.
+    const f=foot(),line=counts?`${p.figure} ${p.headline}`:p.headline,g=snug(line,tw*.86,small*4.2,small*1.45,1.16,3),y1=f.y-small*(p.detail||p.brand.url||p.points?.length?1.5:.4),free=y1-g.height-small*2.4-top,cy=top+free/2,big=Math.min(s*(wide?.25:.19),free*.8);
+    const px=Math.min(one(p.brand.name,tw*.84,wide?170:story?180:168),free*.9);
+    if(free<s*.11)return plain();
+    return svg(c.bg,'','',layer('brand',p.brand.mark&&letters?signature(p.brand.name,p.brand.mark,letters,{x:cx,top:cy-big/2,height:big,width:tw*.84,fill:c.fg,centered:true,id:'sg'+size}):brandHead(p,size,letters,{x:cx,top:cy,small,width:tw,fill:c.fg,fallback:text(p.brand.name,cx,cy+px*.36,px,{fill:c.fg,weight:700,anchor:'middle',track:-.045})}))+
+      layer('label',text(label,cx,y1-g.height-small*.75,one(label,tw,small*.9),{fill:tag,weight:700,anchor:'middle'}))+layer('headline',rows(g,cx,y1-g.size*.26,1.16,{fill:c.fg,...wordy,track:-.015,anchor:'middle'}))+f.out);
+  }
+  if(p.layout==='icon'){
+    // One app icon with light on it, and the message under it.
+    const f=foot(),y1=f.y-small*1.5,line=counts?`${p.figure} ${p.headline}`:p.headline,g=snug(line,tw*.86,small*(wide?3:4.6),small*(wide?1.9:2.2),1.12,2),t=Math.min(s*(wide?.33:.32),y1-roof-g.height-small*1.6),total=t+small*1.4+g.height,y=roof+(y1-roof-total)/2,x=cx-t/2;
+    if(t<s*.1)return plain();
+    const tile=signal?c.fg:p.brand.color,ink=signal&&contrast(c.bg,tile)>=2?c.bg:bigInk(tile),letter=Array.from(p.brand.name.trim())[0]??'';
+    const art=`<ellipse cx="${cx}" cy="${n(y+t*.92)}" rx="${n(t*.62)}" ry="${n(t*.3)}" fill="${night?tile:NIGHT}" fill-opacity="${night?.7:.3}" ${use('b')}/><rect x="${n(x)}" y="${n(y)}" width="${n(t)}" height="${n(t)}" rx="${n(t*.235)}" fill="${tile}"/><rect x="${n(x)}" y="${n(y)}" width="${n(t)}" height="${n(t)}" rx="${n(t*.235)}" fill="url(#g${id})"/><rect x="${n(x+s*.002)}" y="${n(y+s*.002)}" width="${n(t-s*.004)}" height="${n(t-s*.004)}" rx="${n(t*.233)}" fill="none" stroke="${WHITE}" stroke-opacity=".35" stroke-width="${n(s*.003)}"/>`+
+      (p.brand.mark&&letters?`<g transform="translate(${n(x+t*.24)} ${n(y+t*.24)}) scale(${(t*.52/100).toFixed(4)})">${symbol({name:p.brand.name,mark:p.brand.mark},letters,ink,'si'+size)}</g>`:text(letter,cx,y+t*.71,t*.58,{fill:ink,weight:700,anchor:'middle'}));
+    return svg(c.bg,blur('b',s*.05)+`<linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="${WHITE}" stop-opacity=".28"/><stop offset=".55" stop-color="${WHITE}" stop-opacity="0"/><stop offset="1" stop-color="${NIGHT}" stop-opacity=".18"/></linearGradient>`,art,head()+layer('headline',rows(g,cx,y+total-g.size*.26,1.12,{fill:c.fg,...wordy,anchor:'middle'}))+f.out);
+  }
+  if(p.layout==='prompt'){
+    // A box someone is typing in, larger than the frame. The sentence stays whole; the box and the last button run off.
+    const x=w*(wide?.1:.09),pad=small*1.5,inner=w-x-pad-m*.5,px0=Math.min(small*1.06,(inner-items.length*small*3.6-small*3)/Math.max(1,items.reduce((a,i)=>a+measure(i),0))),fits=px0>=small*.62,chip=fits?items:[],f=foot(c.fg,{points:!fits}),box=night?mix(NIGHT,c.fg,.1):WHITE,ink=night?PAPER:INK,faint=mix(box,ink,.07),y0=roof+small*1.4,y1=f.y-small*1.7,bh=small*2.7;
+    const line=counts?`${p.figure} ${p.headline}`:p.headline,g=snug(line,inner-small,y1-y0-bh-pad*3,wide?60:story?88:78,1.16,wide?2:4),hh=pad*2.9+g.height+bh,y=y0+(y1-y0-hh)/2,base=y+pad+g.height-g.size*.28,by=y+hh-pad*.9-bh,caret=x+pad+measure(g.lines.at(-1)!)*g.size*(serif?.82:.87)+g.size*.14;
+    if(hh>y1-y0+small*.6)return plain();
+    const px=px0;let at=x+pad-small*.3,chips='',said='';
+    chip.forEach((item,i)=>{const cw=measure(item)*px+small*3.1;chips+=`<rect x="${n(at)}" y="${n(by)}" width="${n(cw)}" height="${n(bh)}" rx="${n(bh/2)}" fill="${faint}"/>`+glyph(i+3,at+small*1.25,by+bh/2,small*.36,mix(box,ink,.55));said+=text(item,at+small*2.1,by+bh/2+px*.35,px,{fill:mix(box,ink,.72)});at+=cw+small*.5;});
+    chips+=chip.length?`<rect x="${n(at)}" y="${n(by)}" width="${n(w)}" height="${n(bh)}" rx="${n(bh/2)}" fill="${faint}"/>`+glyph(2,at+small*1.4,by+bh/2,small*.36,mix(box,ink,.55)):`<path d="M${n(x+pad)} ${n(by+bh/2)}h${n(small*1.1)}m${n(-small*.55)} ${n(-small*.55)}v${n(small*1.1)}" stroke="${mix(box,ink,.6)}" stroke-width="${n(small*.12)}"/><circle cx="${n(w-m)}" cy="${n(by+bh/2)}" r="${n(bh*.46)}" fill="${p.brand.color}"/><path d="M${n(w-m)} ${n(by+bh*.68)}V${n(by+bh*.34)}m${n(-bh*.15)} ${n(bh*.15)}l${n(bh*.15)} ${n(-bh*.15)}l${n(bh*.15)} ${n(bh*.15)}" fill="none" stroke="${inkOn(p.brand.color)}" stroke-width="${n(small*.12)}"/>`;
+    const r=s*.075,shape=(dy:number)=>`M${n(w+9)} ${n(y+dy)}H${n(x+r)}Q${n(x)} ${n(y+dy)} ${n(x)} ${n(y+dy+r)}V${n(y+dy+hh-r)}Q${n(x)} ${n(y+dy+hh)} ${n(x+r)} ${n(y+dy+hh)}H${n(w+9)}Z`;
+    return svg(c.bg,blur('b',s*.022),`<path d="${shape(s*.014)}" fill="${NIGHT}" fill-opacity="${night?.5:.2}" ${use('b')}/><path d="${shape(0)}" fill="${box}"${night||p.brand.style!=='signal'?' '+edge:''}/>${chips}<rect x="${n(Math.min(caret,w-m*.5))}" y="${n(base-g.size*.8)}" width="${n(g.size*.055)}" height="${n(g.size)}" fill="${contrast(p.brand.color,box)>=2?p.brand.color:ink}"/>`,
+      head()+layer('label',text(label,m,y-small*1.05,one(label,tw,small*.95),{fill:c.fg,weight:700}))+layer('headline',rows(g,x+pad,base,1.16,{fill:ink,font,weight:400,track:serif?-.01:-.02}))+(said?layer('points',said):'')+f.out);
+  }
+  if(p.layout==='window'){
+    // The message beside a product window that runs off the right and the foot of the frame.
+    const col=wide?tw*.37:tw,o=opening(col,wide?h*.46:story?h*.2:h*.24,wide?56:story?92:76,wide?5:3),d=p.detail?snug(p.detail,col,small*4,small,1.32,3):undefined;let y=o.y+small*.7,note='';
+    if(d){note+=layer('detail',rows(d,m,y+d.height-d.size*.3,1.32,{fill:c.fg}));y+=d.height+small*.5;}
+    if(p.brand.url){note+=layer('url',text(p.brand.url,m,y+small*.8,one(p.brand.url,col,small*.84),{fill:c.fg,weight:700}));y+=small*1.5;}
+    const x=wide?w*.46:m,wy=wide?h*.19:y+small*1.1,box=night?mix(NIGHT,c.fg,.07):WHITE,ink=night?PAPER:INK,r=s*.028,bh=s*.062,rail=(w-x)*(wide?.25:.26),rowH=s*(wide?.118:.098),soft=mix(box,ink,.1),strong=contrast(p.brand.color,box)>=1.6?p.brand.color:ink;
+    const path=(dy:number)=>`M${n(w+9)} ${n(wy+dy)}H${n(x+r)}Q${n(x)} ${n(wy+dy)} ${n(x)} ${n(wy+dy+r)}V${n(h+9)}H${n(w+9)}Z`,mx=x+rail+small*1.2;
+    let inside=[0,1,2].map(i=>`<circle cx="${n(x+s*.036+i*s*.026)}" cy="${n(wy+bh/2)}" r="${n(s*.0075)}" fill="${i?mix(box,ink,.22):strong}"/>`).join('')+`<path d="M${n(x)} ${n(wy+bh)}H${n(w)}M${n(x+rail)} ${n(wy+bh)}V${n(h)}" stroke="${ink}" stroke-opacity=".12" stroke-width="${n(s*.0022)}"/>`,said='';
+    const room=Math.ceil((h-wy-bh)/rowH);
+    for(let i=0;i<room+1;i++){const ry=wy+bh+small*.8+i*s*.058;inside+=`<rect x="${n(x+s*.03)}" y="${n(ry)}" width="${n(rail*[.62,.5,.68,.44,.58,.52][i%6])}" height="${n(s*.016)}" rx="${n(s*.008)}" fill="${i?soft:mix(box,strong,.75)}"/>`;}
+    for(let i=0;i<room;i++){
+      const ry=wy+bh+i*rowH,my=ry+rowH/2,item=items[i];
+      inside+=(i===0?`<rect x="${n(x+rail)}" y="${n(ry)}" width="${n(w)}" height="${n(rowH)}" fill="${strong}" fill-opacity=".1"/>`:'')+`<path d="M${n(x+rail)} ${n(ry+rowH)}H${n(w)}" stroke="${ink}" stroke-opacity=".09" stroke-width="${n(s*.0022)}"/>`+(i<items.length||!items.length&&i===0?`<circle cx="${n(mx+s*.016)}" cy="${n(my)}" r="${n(s*.016)}" fill="${strong}"/><path d="M${n(mx+s*.009)} ${n(my)}l${n(s*.005)} ${n(s*.005)}l${n(s*.009)} ${n(-s*.01)}" fill="none" stroke="${inkOn(strong)}" stroke-width="${n(s*.0036)}"/>`:`<circle cx="${n(mx+s*.016)}" cy="${n(my)}" r="${n(s*.0145)}" fill="none" stroke="${mix(box,ink,.25)}" stroke-width="${n(s*.003)}"/>`);
+      if(item)said+=text(item,mx+s*.055,my+small*.36,one(item,w-mx-s*.055-m*.4,small*1.08),{fill:ink,weight:i?400:700});
+      else inside+=`<rect x="${n(mx+s*.055)}" y="${n(my-s*.009)}" width="${n((w-mx)*[.46,.6,.38,.54][i%4])}" height="${n(s*.018)}" rx="${n(s*.009)}" fill="${soft}"/>`;
+    }
+    return svg(c.bg,blur('b',s*.03),`<path d="${path(s*.015)}" fill="${NIGHT}" fill-opacity="${night?.6:.22}" ${use('b')}/><path d="${path(0)}" fill="${box}" ${edge}/>${inside}`,head()+o.out+note+(said?layer('points',said):''));
+  }
+  if(p.layout==='code'){
+    // The message typed as a command, with the list as the lines that come back.
+    const f=foot(c.fg,{points:false}),pw=Math.min(tw,s*(wide?1.5:.87)),x=cx-pw/2,pad=small*1.6,box=night?mix(NIGHT,c.fg,.06):mix(p.brand.color,NIGHT,.88),y0=roof+small*.5,y1=f.y-small*1.7,wide2=pw-pad*2-small*1.7;
+    const set=(value:string,width:number,max:number,lines:number)=>{for(let px=max;;px*=.96){const per=Math.max(1,Math.floor(width/(px*.615))),out:string[]=[];for(const word of value.split(/\s+/)){const j=out.length?out.at(-1)+' '+word:word;if(out.length&&j.length<=per)out[out.length-1]=j;else out.push(word);}const long=Math.max(...out.map(l=>Math.max(Array.from(l).length*.615,measure(l))));if(px<13||out.length<=lines&&long*px<=width)return {size:Math.min(px,width/long),lines:out};}};
+    const line=counts?`${p.figure} ${p.headline}`:p.headline,first0=set(line,wide2,wide?50:story?58:52,4),bh=small*2,tall=(k:number)=>first0.lines.length*first0.size*k*1.4+(items.length?small*k*(.9+items.length*1.75):0),k=Math.min(1,(y1-y0-bh-small)/tall(1)),g={...first0,size:first0.size*k},gap=small*k,q=items.map(i=>set(i,wide2,small*1.05*k,1)),body=tall(k),hh=Math.min(y1-y0,Math.max(bh+pad*2+body,s*.4)),y=y0+(y1-y0-hh)/2,lift=contrast(p.brand.color,box)<3?mix(p.brand.color,WHITE,.45):p.brand.color,first=y+bh+(hh-bh-body)/2,base=first+g.lines.length*g.size*1.4-g.size*.45,tx=x+pad+small*1.7,end=tx+Math.max(Array.from(g.lines.at(-1)!).length*.6,0)*g.size;
+    const art=`<rect x="${n(x)}" y="${n(y+s*.02)}" width="${n(pw)}" height="${n(hh)}" rx="${n(s*.026)}" fill="${NIGHT}" fill-opacity=".35" ${use('b')}/><rect x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(hh)}" rx="${n(s*.026)}" fill="${box}" stroke="${WHITE}" stroke-opacity=".14" stroke-width="${n(s*.0022)}"/>`+[0,1,2].map(i=>`<circle cx="${n(x+s*.036+i*s*.028)}" cy="${n(y+bh/2+small*.15)}" r="${n(s*.0085)}" fill="${WHITE}" fill-opacity=".22"/>`).join('')+
+      `<path d="M${n(x+pad)} ${n(first+g.size*.35)}l${n(small*.62)} ${n(g.size*.36)}l${n(-small*.62)} ${n(g.size*.36)}" fill="none" stroke="${lift}" stroke-width="${n(small*.17)}"/><rect x="${n(Math.min(end+g.size*.16,x+pw-pad))}" y="${n(base-g.size*.82)}" width="${n(g.size*.5)}" height="${n(g.size*1.04)}" fill="${lift}"/>`+q.map((_,i)=>glyph(0,x+pad+small*.3,base+g.size*.45+gap*.9+(i+.5)*gap*1.75,small*.2,lift)).join('');
+    return svg(c.bg,blur('b',s*.03),art,head()+layer('label',text(label,cx,y+bh/2+small*.42,one(label,pw*.6,small*.76),{fill:mix(box,WHITE,.6),font:MONO,anchor:'middle'}))+layer('headline',g.lines.map((l,i)=>text(l,tx,base-(g.lines.length-1-i)*g.size*1.4,g.size,{fill:WHITE,font:MONO})).join(''))+(q.length?layer('points',q.map((l,i)=>text(l.lines.join(' '),tx,base+g.size*.45+gap*.9+(i+.5)*gap*1.75+l.size*.35,one(l.lines.join(' '),wide2,l.size),{fill:mix(box,WHITE,.68),font:MONO})).join('')):'')+f.out);
+  }
+  if(p.layout==='tiles'){
+    // The list as cards in a grid.
+    const f=foot(c.fg,{points:false}),y1=f.y-small*1.6,o=opening(tw,(y1-roof)*(wide?.44:.36),wide?58:story?100:84,wide?2:3),y0=o.y+small*1.1,cols=wide?items.length:items.length%2?1:2,lines=Math.ceil(items.length/cols),gap=s*.022,cw=(tw-gap*(cols-1))/cols,ch=Math.min((y1-y0-gap*(lines-1))/lines,s*(cols===1?.17:.36)),pad=Math.min(small*1.15,ch*.2),row=cols===1;
+    const cells=items.map((item,i)=>{const x=m+(i%cols)*(cw+gap),y=y0+Math.floor(i/cols)*(ch+gap),r=Math.min(small*.62,ch*.14),g=snug(item,cw-pad*2-(row?r*4:0),ch-pad*2-(row?0:r*2.6),small*1.22,1.14,3);return {art:`<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" rx="${n(s*.024)}" fill="${i?panel:signal?c.fg:p.brand.color}" ${edge}/>`+glyph(i,x+pad+r,row?y+ch/2:y+pad+r,r,i?hot:signal?c.bg:bigInk(p.brand.color)),said:rows(g,row?x+pad+r*4:x+pad,row?y+ch/2+g.height/2-g.size*.28:y+ch-pad-g.size*.16,1.14,{fill:i?c.fg:signal?c.bg:bigInk(p.brand.color),weight:700,track:-.015})};});
+    return svg(c.bg,'',cells.map(x=>x.art).join(''),head()+o.out+layer('points',cells.map(x=>x.said).join(''))+f.out);
+  }
+  if(p.layout==='flow'){
+    // The list as steps joined by arrows. The last one carries the color.
+    const f=foot(c.fg,{points:false}),y1=f.y-small*1.6,o=opening(tw,(y1-roof)*(wide?.44:.34),wide?58:story?100:84,wide?2:3),y0=o.y+small*1.2,across=wide||!story&&items.length<4,k=items.length,gap=s*(across?.075:.05),nw=across?(tw-gap*(k-1))/k:tw,nh=Math.min(across?y1-y0:(y1-y0-gap*(k-1))/k,s*(across?.3:.15)),oy=y0+(y1-y0-(across?nh:nh*k+gap*(k-1)))*(across?.5:0);
+    const nodes=items.map((item,i)=>{const x=across?m+i*(nw+gap):m,y=across?oy:oy+i*(nh+gap),last=i===k-1,fill=last?(signal?c.fg:p.brand.color):panel,ink=last?(signal?c.bg:bigInk(p.brand.color)):c.fg,r=Math.min(small*.6,nh*.14),pad=Math.min(small,nh*.2),g=snug(item,nw-pad*2-(across?0:r*4),nh-pad*2-(across?r*2.8:0),small*1.16,1.14,3),ax2=x+nw+gap*.16,ay=y+nh/2,hs=s*.011;
+      return {art:`<rect x="${n(x)}" y="${n(y)}" width="${n(nw)}" height="${n(nh)}" rx="${n(s*.03)}" fill="${fill}" ${edge}/>`+glyph(i,x+(across?nw/2:pad+r),across?y+pad+r:y+nh/2,r,last?ink:hot)+(last?'':across?`<path d="M${n(ax2)} ${n(ay)}h${n(gap*.66)}m${n(-hs)} ${n(-hs)}l${n(hs)} ${n(hs)}l${n(-hs)} ${n(hs)}" fill="none" stroke="${c.fg}" stroke-width="${n(s*.0042)}"/>`:`<path d="M${n(x+nw/2)} ${n(y+nh+gap*.16)}v${n(gap*.66)}m${n(-hs)} ${n(-hs)}l${n(hs)} ${n(hs)}l${n(hs)} ${n(-hs)}" fill="none" stroke="${c.fg}" stroke-width="${n(s*.0042)}"/>`),
+        said:rows(g,across?x+nw/2:x+pad+r*4,across?y+pad+r*2.8+(nh-pad*2-r*2.8)/2+g.height/2-g.size*.28:y+nh/2+g.height/2-g.size*.28,1.14,{fill:ink,weight:700,track:-.015,anchor:across?'middle':'start'})};});
+    return svg(c.bg,'',nodes.map(x=>x.art).join(''),head()+o.out+layer('points',nodes.map(x=>x.said).join(''))+f.out);
+  }
+  if(p.layout==='bars'){
+    // Each point ends in a number, and its bar is as long as that number. All bars start from zero.
+    const f=foot(c.fg,{points:false}),y1=f.y-small*1.7,o=opening(tw,(y1-roof)*(wide?.4:.34),wide?54:story?96:80,wide?2:3),y0=o.y+small*1.2,k=bars.length,rowH=Math.min((y1-y0)/k,s*.15),most=Math.max(...bars.map(b=>b!.value)),lw=tw*(wide?.24:.3),x0=m+lw+small*.6,vw=tw*.14,full=w-m-x0-vw;
+    const list=bars.map((b,i)=>{const y=y0+i*rowH,hh=rowH*.66,bw=Math.max(s*.004,full*b!.value/most);return {art:`<rect x="${n(x0)}" y="${n(y)}" width="${n(bw)}" height="${n(hh)}" rx="${n(Math.min(hh*.16,bw/2))}" fill="${i?mix(c.bg,c.fg,signal?.34:.2):signal?c.fg:contrast(p.brand.color,c.bg)<1.5?c.fg:p.brand.color}"/>`,said:text(b!.name,m,y+hh/2+small*.35,one(b!.name,lw,small*1.06),{fill:c.fg,weight:i?400:700})+text(b!.said,x0+bw+small*.5,y+hh/2+small*.37,one(b!.said,vw-small*.5,small*1.1),{fill:c.fg,weight:700})};});
+    return svg(c.bg,'',`<path d="M${n(x0)} ${n(y0-small*.4)}V${n(y0+k*rowH)}" stroke="${c.fg}" stroke-opacity=".3" stroke-width="${n(s*.0028)}"/>`+list.map(x=>x.art).join(''),head()+o.out+layer('points',list.map(x=>x.said).join(''))+f.out);
+  }
+  if(p.layout==='lockup'){
+    // Two names on one line with a thin rule between them, the way two logos are set together.
+    const f=foot(),names=p.headline.split(/\s+[×xX+&|]\s+/),both=names.length===2?names:[p.brand.name,p.headline],y0=roof,y1=f.y-small*1.6,cy=(y0+y1)/2,gap=s*(wide?.11:.09),max=wide?88:story?104:92,ls=measure(both[0])+measure(both[1]),px=Math.min(max,(tw*.94-gap)/ls),row=px>=small*(wide?1.5:1.35);
+    const each=row?[px,px]:both.map(b=>one(b,tw*.9,Math.min(max*1.15,(y1-y0)*.3))),rule=`stroke="${c.fg}" stroke-opacity=".45" stroke-width="${n(s*.003)}"`;let art='',said='';
+    if(row){const a=measure(both[0])*px,total=a+gap+measure(both[1])*px,x=cx-total/2;art=`<path d="M${n(x+a+gap/2)} ${n(cy-px*.62)}V${n(cy+px*.62)}" ${rule}/>`;said=text(both[0],x,cy+px*.35,px,{fill:c.fg,...wordy})+text(both[1],x+a+gap,cy+px*.35,px,{fill:c.fg,...wordy});}
+    else{const g=Math.min(small*2.2,(y1-y0)*.17);art=`<path d="M${n(cx-s*.06)} ${n(cy)}H${n(cx+s*.06)}" ${rule}/>`;said=text(both[0],cx,cy-g,each[0],{fill:c.fg,...wordy,anchor:'middle'})+text(both[1],cx,cy+g+each[1]*.74,each[1],{fill:c.fg,...wordy,anchor:'middle'});}
+    const soft=signal?mix(c.bg,c.fg===WHITE?NIGHT:WHITE,.14):mix(c.bg,p.brand.color,night?.3:.14);
+    return svg(c.bg,blur('b',s*.14),`<g ${use('b')}><ellipse cx="${n(w*.14)}" cy="${n(h*.9)}" rx="${n(w*.34)}" ry="${n(h*.28)}" fill="${soft}"/><ellipse cx="${n(w*.9)}" cy="${n(h*.1)}" rx="${n(w*.3)}" ry="${n(h*.26)}" fill="${soft}"/></g>${art}`,head()+layer('headline',said)+f.out);
+  }
+  if(p.layout==='mesh'){
+    // A soft gradient over the whole frame with one line on it. The middle stays calm so the words read.
+    const pale=!signal&&!night,base=signal?p.brand.color:night?NIGHT:mix(p.brand.color,WHITE,.82),ink=signal?bigInk(base):night?PAPER:INK,away=ink===INK?WHITE:NIGHT,f=foot(ink);
+    const [a,b,d]=pale?[mix(p.brand.color,WHITE,.4),mix(turn(p.brand.color,32),WHITE,.5),WHITE]:signal?[mix(turn(p.brand.color,24),away,.25),mix(turn(p.brand.color,-30),away,.34),mix(p.brand.color,away,.6)]:[mix(p.brand.color,NIGHT,contrast(p.brand.color,NIGHT)>6?.35:.05),mix(turn(p.brand.color,50),NIGHT,contrast(p.brand.color,NIGHT)>6?.5:.25),mix(turn(p.brand.color,-36),NIGHT,.5)];
+    const spot=(x:number,y:number,rx:number,ry:number,fill:string,o=1)=>`<ellipse cx="${n(w*x)}" cy="${n(h*y)}" rx="${n(w*rx)}" ry="${n(h*ry)}" fill="${fill}" fill-opacity="${o}"/>`;
+    return svg(base,blur('b',s*.13),`<g ${use('b')}>${spot(.02,.06,.42,.4,a)+spot(1,.2,.34,.5,b)+spot(.86,1.02,.46,.36,a)+spot(.12,1,.4,.3,d)+spot(.5,.52,.36,.24,base,pale?.7:.82)+(pale?'':spot(.5,1,.32,.2,base,.75)+spot(.5,0,.16,.12,base,.7))}</g>`,head(ink)+middle(tw*(wide?.8:.94),roof,f.y-small*1.6,counts?(wide?250:story?380:320):wide?88:story?128:108,ink,{weight:600,lead:1.06}).out+f.out);
+  }
+  if(p.layout==='horizon'){
+    // The lit edge of a planet, with the words in the dark above it.
+    const bg=signal?mix(p.brand.color,NIGHT,.68):c.bg,ink=inkOn(bg),lit=contrast(p.brand.color,bg)<1.6?mix(p.brand.color,ink,.4):p.brand.color,core=mix(lit,WHITE,ink===INK?.35:.75),f=foot(ink),hy=Math.min(h*(wide?.66:story?.6:.64),f.y-small*(wide?2.4:3)),r=w*(wide?.92:1.05),ring=(width:number,color:string,o:number,fx='')=>`<circle cx="${cx}" cy="${n(hy+r)}" r="${n(r)}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-opacity="${o}" ${fx}/>`;
+    if(hy<roof+s*.2)return plain();
+    return svg(bg,blur('b',s*.075)+blur('d',s*.014)+`<linearGradient id="g${id}" x2="0" y2="1"><stop stop-color="${mix(bg,lit,.34)}"/><stop offset=".4" stop-color="${bg}"/></linearGradient>`,ring(s*.2,lit,.8,use('b'))+`<circle cx="${cx}" cy="${n(hy+r)}" r="${n(r)}" fill="${bg}"/><path d="M0 ${n(hy)}H${w}V${h}H0Z" fill="${bg}" fill-opacity="0"/>`+ring(s*.03,lit,.95,use('d'))+ring(s*.0055,core,1),
+      head(ink)+middle(tw*(wide?.8:.94),roof,hy-s*.085,counts?(wide?230:story?360:300):wide?78:story?118:98,ink,{weight:600,lead:1.06}).out+f.out);
+  }
+  if(p.layout==='dots'){
+    // A field of dots that swells toward the top right and leaves the words alone.
+    const f=foot(),step=s/22,tone=signal?mix(c.bg,c.fg,.5):hot,y1=f.y-small*1.6,u=under?snug(under,tw,small*5,small*1.8,1.12,2):undefined,g=snug(main,tw*(wide?.72:.94),Math.min((y1-roof)*(wide?.72:.5),y1-roof-small*1.9-(u?u.height+small*.9:0)),counts?(wide?240:340):wide?92:story?150:124,1,counts?1:4),base=y1-(u?u.height+small*.9:0)-g.size*.1,floor=base-g.size*(g.lines.length)-small*2.2;let art='';
+    for(let j=0;(j+.5)*step<h;j++)for(let i=0;(i+.5)*step<w;i++){
+      const x=(i+.5)*step,y=(j+.5)*step,a=x/w,b=1-y/h,v=Math.min(1,Math.max(0,(a*.95+b*.75-.62)*1.15+.2*Math.sin(a*7+b*5)))*Math.min(1,Math.max(0,(Math.max(floor-y,(a-(wide?.66:2))*h*.9))/(step*3)))*(y<top+small*2.4?Math.min(1,Math.max(0,(a-.42)/.3)):1);
+      if(v>.09)art+=`<circle cx="${n(x)}" cy="${n(y)}" r="${n(step*.46*v)}"/>`;
+    }
+    return svg(c.bg,'',`<g fill="${tone}">${art}</g>`,head()+layer('label',text(label,m,base-(g.lines.length-1)*g.size-g.size*.8-small*.7,one(label,tw,small),{fill:c.fg,weight:700}))+layer(counts?'figure':'headline',rows(g,m-g.size*.04,base,1,{fill:c.fg,...wordy}))+(u?layer('headline',rows(u,m,y1,1.12,{fill:c.fg,weight:700,track:-.02})):'')+f.out);
+  }
+  if(p.layout==='stack'){
+    // The message at the top left and a pile of slabs at the right, drawn from the same angle an icon would be.
+    const most=s*(wide?.31:story?.38:.34),col=wide?w-m*2.2-most*2:tw,o=opening(col,wide?foot(c.fg,{width:w-m*2.6-most*2}).y-roof-small:story?h*.22:h*.26,wide?70:story?108:92,wide?5:3),low=story?foot().y-small*2:wide?h*.9:bottom,a=Math.min(most,(low-(wide?h*.1:o.y+small*.8))/2.285),f=foot(c.fg,{width:story?tw:w-m*2.6-a*2}),b=a*.56,d=a*.16,e=a*.335,k=4,x=story?cx:w-m*.8-a,y=low-b-d;
+    const tones=signal?[c.fg,mix(c.bg,c.fg,.62),mix(c.bg,c.fg,.38)]:[mix(hot,WHITE,.3),hot,mix(hot,NIGHT,.38)];
+    const slab=(i:number)=>{const cy=y-i*e,lift=i===k-1?0:.1*(k-1-i),shade=(t:string)=>mix(t,signal?c.bg:night?NIGHT:INK,lift);return `<path d="M${n(x-a)} ${n(cy)}L${n(x)} ${n(cy+b)}V${n(cy+b+d)}L${n(x-a)} ${n(cy+d)}Z" fill="${shade(tones[1])}"/><path d="M${n(x+a)} ${n(cy)}L${n(x)} ${n(cy+b)}V${n(cy+b+d)}L${n(x+a)} ${n(cy+d)}Z" fill="${shade(tones[2])}"/><path d="M${n(x)} ${n(cy-b)}L${n(x+a)} ${n(cy)}L${n(x)} ${n(cy+b)}L${n(x-a)} ${n(cy)}Z" fill="${shade(tones[0])}"/>`;};
+    return svg(c.bg,'',Array.from({length:k},(_,i)=>slab(i)).join(''),head()+o.out+f.out);
+  }
 
   if(p.layout==='rays'){
     const light=contrast(c.bg,WHITE)<3,beam=light?p.brand.color:c.accent,f=foot();
@@ -177,8 +329,8 @@ export function compose(p:Post,size:Size,letters?:Face){
   }
   // spot: one small lit control in an empty frame
   const dark=p.brand.style==='signal'?mix(p.brand.color,NIGHT,.8):c.bg,fg=inkOn(dark),f=foot(fg),glow=contrast(p.brand.color,dark)<2.2?mix(p.brand.color,fg,.4):p.brand.color;
-  const line=counts?`${p.figure} ${p.headline}`:p.headline,pad=small*1.5,g=fit(line,tw*.82-pad*2,small*6.5,small*1.75,1.2,3),pw=Math.max(...g.lines.map(l=>measure(l)))*g.size+pad*2,ph=g.height+pad*1.5,y=(roof+f.y-small)/2-ph/2,x=cx-pw/2,rx=Math.min(ph/2,small*1.9),panel=mix(dark,fg,.07);
+  const line=counts?`${p.figure} ${p.headline}`:p.headline,pad=small*1.5,g=fit(line,tw*.82-pad*2,small*6.5,small*1.75,1.2,3),pw=Math.max(...g.lines.map(l=>measure(l)))*g.size+pad*2,ph=g.height+pad*1.5,y=(roof+f.y-small)/2-ph/2,x=cx-pw/2,rx=Math.min(ph/2,small*1.9),pill=mix(dark,fg,.07);
   return svg(dark,blur('b',s*.07)+`<linearGradient id="g${id}"><stop stop-color="${glow}" stop-opacity=".15"/><stop offset=".5" stop-color="${mix(glow,fg,.35)}"/><stop offset="1" stop-color="${glow}" stop-opacity=".15"/></linearGradient>`,
-    `<ellipse cx="${cx}" cy="${n(y+ph)}" rx="${n(pw*.46)}" ry="${n(ph*.55)}" fill="${glow}" fill-opacity=".6" ${use('b')}/><rect x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(ph)}" rx="${n(rx)}" fill="${panel}" stroke="url(#g${id})" stroke-width="${n(s*.0035)}"/>`,
+    `<ellipse cx="${cx}" cy="${n(y+ph)}" rx="${n(pw*.46)}" ry="${n(ph*.55)}" fill="${glow}" fill-opacity=".6" ${use('b')}/><rect x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(ph)}" rx="${n(rx)}" fill="${pill}" stroke="url(#g${id})" stroke-width="${n(s*.0035)}"/>`,
     head(fg)+layer('label',text(label,cx,y-small*1.2,one(label,tw,small*.95),{fill:fg,weight:700,anchor}))+layer('headline',rows(g,cx,y+ph/2+g.height/2-g.size*.32,1.2,{fill:fg,font,weight:serif?400:500,anchor,track:-.02}))+f.out);
 }

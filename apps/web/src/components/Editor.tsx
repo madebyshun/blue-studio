@@ -8,7 +8,7 @@ import {count} from './Count';
 import JoinList from './JoinList';
 
 const SIZE_NAMES:Record<Size,string>={wide:'Wide',square:'Square',story:'Story'};
-const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells'};
+const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells',quiet:'One quiet line',mark:'Your name, large',icon:'App icon',prompt:'Input box',window:'Product window',code:'Command line',tiles:'Cards in a grid',flow:'Steps with arrows',bars:'Bar chart',lockup:'Two names on one line',mesh:'Soft gradient',horizon:'Planet edge',dots:'Field of dots',stack:'Pile of slabs'};
 const uri=(svg:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 function save(href:string,name:string){const a=document.createElement('a');a.href=href;a.download=name;a.click();}
 
@@ -65,7 +65,7 @@ export default function Editor({title,start,close,size:first='square'}:{title:st
           {usesFigure&&<label>{draft.kind==='update'?'Version':'Number'}<input value={draft.figure??''} maxLength={10} onChange={e=>change({...draft,figure:e.target.value})}/></label>}
           <label>Headline<textarea rows={2} value={draft.headline} maxLength={70} onChange={e=>change({...draft,headline:e.target.value.replace(/\n/g,' ')})}/></label>
           <label>Detail<textarea rows={2} value={draft.detail??''} maxLength={110} onChange={e=>change({...draft,detail:e.target.value.replace(/\n/g,' ')})}/></label>
-          {(draft.kind==='update'||draft.kind==='hiring')&&<label>List, one per line<textarea rows={4} value={(draft.points??[]).join('\n')} onChange={e=>change({...draft,points:e.target.value.split('\n').slice(0,4)})}/></label>}
+          {(draft.kind==='update'||draft.kind==='hiring'||(draft.points?.length??0)>0||['prompt','window','code','tiles','flow','bars','ledger'].includes(draft.layout??''))&&<label>{draft.layout==='bars'?'Bars, a name and a number per line':'List, one per line'}<textarea rows={4} value={(draft.points??[]).join('\n')} onChange={e=>change({...draft,points:e.target.value.split('\n').slice(0,4)})}/></label>}
           <p className="gal-hint">The words are placeholders. Use only facts and numbers you can stand behind.</p>
           <p className="gal-error" role="alert">{error}</p>
         </div>

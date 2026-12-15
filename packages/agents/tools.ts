@@ -33,7 +33,7 @@ const changes=z.strictObject({
 const revise=z.strictObject({post:postFields.describe('The post object from the previous result, unchanged'),changes,image_id:image_id.describe('Pass the same image_id to keep the picture, or another one to swap it'),sizes});
 
 const brandKitInput=identity.extend({competitor_colors:z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).max(8).optional().describe('Main colors of the nearest competitors as #rrggbb. Used only to check that color stands apart.')});
-const PLACEHOLDERS=/^(\$0M|0,000|your brand|replace with .*|say what .*|day, place and city|save the date|we have a new look|one thing is easier now|.* × partner|(lead|second|third) investor)$/i;
+const PLACEHOLDERS=/^(\$0M|0,000|your brand|replace with .*|say what .*|day, place and city|save the date|we have a new look|one thing is easier now|.* × partner|(lead|second|third) investor|(first|second|third|fourth) (button|task|result|feature|step)|type what you need here|npx your-product init|four things are new|from idea to live|compared on one task|yours 40|second 30|third 20|fourth 10)$/i;
 const schema=(s:z.ZodType)=>z.toJSONSchema(s,{io:'input'});
 const hints=(readOnlyHint:boolean,openWorldHint=false,idempotentHint=true)=>({readOnlyHint,destructiveHint:false,idempotentHint,openWorldHint});
 const FREE=[

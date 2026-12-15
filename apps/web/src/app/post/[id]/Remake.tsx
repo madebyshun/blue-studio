@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
-import {render,type Post} from '../../../../../../packages/agents/posts';
-import {TOPIC_NAMES,postUrl,starter,type Media,type Reference,type Topic} from '../../../../../../packages/agents/references';
+import {FRAMES,render,type Post} from '../../../../../../packages/agents/posts';
+import {TOPIC_NAMES,postUrl,sizeOf,starter,type Media,type Reference,type Topic} from '../../../../../../packages/agents/references';
 import Link from 'next/link';
 import {FRAME_NAMES} from '../../../../../../packages/agents/frames';
 import {BrandBar,drawable,uri,useBrand,useLetters,withLogo} from '../../../components/brand';
@@ -45,7 +45,8 @@ export default function Remake({r}:{r:Reference}){
     }catch{setSaid('Venice did not answer. Try again in a minute.');}
     setBusy(false);
   }
-  const preview=useMemo(()=>{const [post,l]=drawable(mine,letters);return uri(render(post,['wide'],undefined,l)[0].svg);},[mine,letters]);
+  // Shown in the shape of the post itself, so the two can be compared at a glance.
+  const size=sizeOf(r.shot),preview=useMemo(()=>{const [post,l]=drawable(mine,letters);return uri(render(post,[size],undefined,l)[0].svg);},[mine,letters,size]);
   // The site's own address is only known in the browser, so the prompt is built after the page loads.
   const [here,setHere]=useState('');
   useEffect(()=>setHere(location.origin),[]);
@@ -69,11 +70,12 @@ export default function Remake({r}:{r:Reference}){
         <button className="ag-btn" onClick={write} disabled={busy}>{busy?'Writing…':draft?'Write it again':'Write it with Venice'}</button>
         <p aria-live="polite">{said||(draft?`Written by ${draft.by.model} on Venice, ${(draft.by.input_tokens+draft.by.output_tokens).toLocaleString('en')} tokens. Check every word before you post it.`:'A Venice text model writes the headline from your sentence. It may only use facts and numbers you typed. Your sentence and brand name are sent to Venice.')}</p>
       </div>
-      <button className="wall-mine" onClick={()=>setEdit(true)}><img src={preview} width={1200} height={630} alt=""/><span>Edit the words and save</span></button>
+      <button className="wall-mine" onClick={()=>setEdit(true)}><img src={preview} width={FRAMES[size][0]} height={FRAMES[size][1]} alt=""/><span>Edit the words and save</span></button>
+      <p className="wall-note">Same layout, drawn new with your words. The artwork in the original stays with {r.name}.</p>
       <Link className="ag-btn line" href={'/create?shape=wide&prompt='+encodeURIComponent(`A picture for ${ASK[r.topic]}. Mood: ${r.look.join(', ')}. One clear subject, wide composition with empty space for a headline${brand.color?`, with accents in ${brand.color}`:''}.`)} prefetch={false}>Make a picture for this post</Link>
       <Link className="ag-btn line" href="/kit">{brand.mark?'Change your logo or X cover':'Make a matching logo and X cover'}</Link>
       <a className="ag-btn line" href={postUrl(r)} target="_blank" rel="noreferrer">See the original on X</a>
     </div>
-    {edit&&<Editor title="Make it yours" start={mine} size="wide" close={()=>setEdit(false)}/>}
+    {edit&&<Editor title="Make it yours" start={mine} size={size} close={()=>setEdit(false)}/>}
   </>;
 }

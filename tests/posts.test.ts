@@ -4,8 +4,9 @@ import fc from 'fast-check';
 import sharp from 'sharp';
 import {dispatch} from '../packages/agents/mcp';
 import {FRAMES,FRAME_FACE,FRAME_NAMES,FRAME_SAY} from '../packages/agents/frames';
-import {BRANDS,PICTURED,REFERENCES,alike,findReferences,mixed,starter,validReference,validShot} from '../packages/agents/references';
-import {ARTS,KINDS,LAYOUTS,SIZES,STYLES,measure,post,render,type Post} from '../packages/agents/posts';
+import {BRANDS,PICTURED,REFERENCES,alike,findReferences,mixed,sizeOf,starter,validReference,validShot} from '../packages/agents/references';
+import {bar} from '../packages/agents/layouts';
+import {ARTS,KINDS,LAYOUTS,LISTED,SIZES,STYLES,measure,post,render,type Post} from '../packages/agents/posts';
 import {MARKS,lettersFor,loadFace} from '../packages/agents/marks';
 
 const base:Post={brand:{name:'R&D <Lab>',color:'#0d47ff',style:'signal'},kind:'launch',headline:'Ship it'};
@@ -180,4 +181,39 @@ test('the open wall mixes looks and brands and loses nothing',()=>{
   first.forEach((r,i)=>{if(i)assert.notEqual(r.frame,first[i-1].frame);assert.ok(!first.slice(Math.max(0,i-8),i).some(x=>x.name===r.name),r.name+' twice within eight');});
   assert.deepEqual(mixed([]),[]);assert.equal(mixed(PICTURED.slice(0,1)).length,1);assert.equal(mixed(PICTURED.filter(r=>r.name==='Figma')).length,PICTURED.filter(r=>r.name==='Figma').length,'one brand alone still shows in full');
   for(const r of PICTURED){const l=alike(r);assert.ok(l.length>=4&&l.every(x=>x.frame===r.frame&&x.name!==r.name),r.id);assert.equal(new Set(l.map(x=>x.name)).size,l.length);}
+});
+
+test('a bar is only drawn from a number the user wrote at the end of a point',()=>{
+  assert.deepEqual(bar('Ours 42'),{name:'Ours',value:42,said:'42'});
+  assert.deepEqual(bar('Cold start: 1.2s'),{name:'Cold start',value:1.2,said:'1.2s'});
+  assert.deepEqual(bar('Revenue $1,500'),{name:'Revenue',value:1500,said:'$1,500'});
+  assert.equal(bar('Users 3.5K')!.value,3500);assert.equal(bar('Share 40 %')!.value,40);
+  for(const no of ['Founding engineer','42','Version v2'])assert.equal(bar(no),undefined,no);
+  const wide=(points?:string[],layout:Post['layout']='bars')=>render(post.parse({...base,layout,points}),['wide'])[0].svg;
+  // Twice the number is twice the length, from zero.
+  const long=[...wide(['Ours 40','Theirs 20']).matchAll(/<rect x="[\d.]+" y="[\d.]+" width="([\d.]+)" height="[\d.]+" rx=/g)].map(m=>Number(m[1]));
+  assert.equal(long.length,2);assert.ok(Math.abs(long[0]/long[1]-2)<.01);
+  // With nothing to measure, the same words are drawn another way and no bar is made up.
+  for(const points of [undefined,['Ours 40'],['Ours 40','Faster'],['Ours 0','Theirs 0']])assert.equal(wide(points),wide(points,'ledger'));
+  for(const layout of LISTED)assert.ok(wide(undefined,layout).includes('Ship it'),layout);
+});
+test('what Make it yours opens on has the shape and the layout of the post beside it',()=>{
+  assert.deepEqual([[1600,900],[1080,1080],[1200,1000],[1080,1350],[900,1600]].map(([w,h])=>sizeOf({w,h})),['wide','square','square','square','story']);
+  assert.equal(sizeOf(),'wide');
+  for(const r of PICTURED){
+    const p=starter(r),size=sizeOf(r.shot),[f]=render(p,[size]);
+    assert.ok(!f.svg.includes('NaN')&&!f.svg.includes('undefined'),r.id);
+    // The layout asked for is the one drawn: every layout names its clip after itself.
+    assert.ok(f.svg.includes(`id="c${p.layout}${size}"`),`${r.id} asks for ${p.layout} and gets another layout`);
+  }
+});
+test('the sample words of every layout are refused in a finished post',async()=>{
+  for(const l of LAYOUTS){
+    const r=PICTURED.find(x=>x.start.layout===l);if(!r)continue;
+    const p=starter(r,'Kite');
+    for(const words of [p.points,p.layout==='prompt'||p.layout==='code'?[p.headline]:undefined])if(words&&['prompt','window','code','tiles','flow','bars'].includes(l)){
+      const made=await call('create_post',{...base,points:words.slice(0,4)});
+      assert.ok(made.isError,`${l}: ${words}`);assert.match(made.content[0].text,/placeholder/);
+    }
+  }
 });
