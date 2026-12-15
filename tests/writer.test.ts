@@ -159,3 +159,12 @@ test('usage is reported by day with empty days filled in, and by model',async ()
   const by=await usageByModel(db);
   assert.deepEqual(by.map(m=>[m.model,m.kind,m.calls,m.units,m.tokens]).sort(),[['img','image',1,1,0],['txt','text',1,1,350],['up','upscale',1,1,0]]);
 });
+test('a style the user chose is kept, and the brand name is not printed twice',async t=>{
+  const db=new Store(':memory:');venice(t,says({kind:'launch',layout:'quiet',style:'night',headline:'The calm inbox is here',label:'kite'}));
+  const given=(await draftPost(draftInput.parse({news,brand:{name:'Kite',style:'grid'}}),undefined,db)).post,open=(await draftPost(input(),undefined,db)).post;
+  assert.equal(given.brand.style,'grid');assert.equal(open.brand.style,'night');assert.equal(given.label,undefined);
+});
+test('a number is only set beside the label when it is a version',async t=>{
+  const db=new Store(':memory:'),make=async(figure:string,kind='launch')=>{t.mock.restoreAll();venice(t,says({kind,layout:'card',headline:'The calm inbox is here',label:'Beta',figure}));return (await draftPost(draftInput.parse({news:'Kite v2.4 is in beta for 200 teams.',brand:{name:'Kite'}}),undefined,db)).post.figure;};
+  assert.equal(await make('200'),undefined);assert.equal(await make('v2.4','update'),'v2.4');assert.equal(await make('200','metric'),'200');
+});
