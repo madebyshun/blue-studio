@@ -1,7 +1,10 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {methods} from '../../../../../packages/platform/payments';
 import InfoPage from '../../components/InfoPage';
 
+// What it says about cards follows the server's settings, so it is read when the page is opened and not when the site is built.
+export const dynamic='force-dynamic';
 export const metadata:Metadata={
   title:'Privacy — Blew',
   description:'What Blew stores, what goes to Venice, and how to delete it.'
@@ -21,8 +24,8 @@ export default function Privacy(){
       <p>When you press “Write it with Venice” or “Draft my brand with Venice”, or your assistant calls draft_post, draft_brand or find_references with a brief, the sentence you typed and your brand name are sent to a Venice text model. Blew keeps a count of the tokens used, not the sentence.</p>
       <p>Removing a background or enlarging a picture sends that picture to Venice in the same way.</p>
       <h2>When you buy credits</h2>
-      <p>Card payments happen on Stripe’s own page. Blew never sees your card number; it receives a signed note from Stripe that says which pack was paid, and keeps the amount, the date and Stripe’s reference.</p>
-      <p>A payment in USDC is a public transaction on Base. Anyone can see the sending address, the amount and the time. Blew keeps the transaction hash and the amount, and does not ask for or store your wallet’s keys.</p>
+      <p>You pay in USDC on Base from your own wallet, and only your wallet can send it. The payment is a public transaction: anyone can see the sending address, the amount and the time. Blew reads Base to find it, keeps the transaction hash and the amount, and does not ask for or store your wallet’s keys. Your wallet company’s own policy covers the wallet.</p>
+      {methods().card&&<p>Card payments happen on the page of <a href="https://polar.sh/legal/privacy-policy" target="_blank" rel="noreferrer">Polar</a>, which sells the credits to you and is the name on your receipt. Blew sends Polar the pack you chose, your account number on Blew and your IP address, which Polar uses to work out sales tax. Polar asks you for the rest. Blew never sees your card number; it receives a signed note that says which pack was paid or refunded, and keeps the amount, the date and Polar’s reference.</p>}
       <p>Posts you write yourself are drawn by Blew and don’t go to Venice. Read <a href="https://docs.venice.ai/overview/privacy" target="_blank" rel="noreferrer">how Venice handles requests</a>.</p>
     </section>
     <section>

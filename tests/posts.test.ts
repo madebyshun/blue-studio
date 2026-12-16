@@ -243,6 +243,14 @@ test('two names are joined by the sign their post uses',()=>{
   const tiles=(join?:'+')=>{const p=starter({topic:'partnership',start:{kind:'launch',style:'night',layout:'pair',color:'#2a62f0',ground:'#060408',...(join?{join}:{})}},'Kite');return [p.headline,render(p,['landscape'])[0].svg] as const;},[cross,a]=tiles(),[plus,b]=tiles('+');
   assert.deepEqual([cross,plus],['Kite × Partner','Kite + Partner']);assert.notEqual(a.replaceAll('×','+'),b);
 });
+test('two halves give each name its own color, side by side or one above the other',()=>{
+  const start={kind:'launch',style:'signal',layout:'halves',color:'#2b6b42',ground:'#f4f2ea'} as const,p=starter({topic:'partnership',start},'Kite');
+  assert.equal(p.headline,'Kite | Partner');
+  for(const f of render(p,[...SIZES])){assert.ok(f.svg.includes('fill="#2b6b42"')&&f.svg.includes('fill="#f4f2ea"')&&f.svg.includes('>Kite</text>')&&f.svg.includes('>Partner</text>'));assert.equal(/M0 [1-9]\d*(\.\d+)?H1080V/.test(f.svg),['portrait','story'].includes(f.size));}
+  // The visitor's color goes on their own half, the pale half stays, and two equal colors never hide the split.
+  const own=render(starter({topic:'partnership',start},'Kite','#2a62f0'),['landscape'])[0].svg;assert.ok(own.includes('fill="#2a62f0"')&&own.includes('fill="#f4f2ea"'));
+  const same=render({...p,ground:'#2b6b42'},['landscape'])[0].svg,[left,right]=[/<rect[^>]*fill="(#\w{6})"/.exec(same)![1],/<path d="M\d+ 0H[^>]*fill="(#\w{6})"/.exec(same)![1]];assert.notEqual(left,right);
+});
 test('the sample words of every layout are refused in a finished post',async()=>{
   for(const l of LAYOUTS){
     const r=PICTURED.find(x=>x.start.layout===l);if(!r)continue;

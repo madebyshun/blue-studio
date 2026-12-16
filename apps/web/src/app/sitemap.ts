@@ -7,5 +7,5 @@ import {publicOrigin} from '../../../../packages/platform/site';
 export default function sitemap():MetadataRoute.Sitemap{
   const origin=publicOrigin();
   if(!origin)return [];
-  return [...['/','/create','/inspiration','/kit','/mcp','/docs','/stats','/changelog','/about-posts','/privacy',...TOPICS.map(topicPath),...BRANDS.map(b=>brandPath(b.name))].map(path=>({url:origin+path})),...PICTURED.map(r=>({url:`${origin}/post/${r.id}`,lastModified:r.date}))];
+  return [...['/','/create','/inspiration','/kit','/mcp','/pricing','/docs','/stats','/changelog','/about-posts','/privacy',...TOPICS.map(topicPath),...BRANDS.map(b=>brandPath(b.name))].map(path=>({url:origin+path})),...PICTURED.map(r=>({url:`${origin}/post/${r.id}`,lastModified:r.date}))];
 }

@@ -101,7 +101,7 @@ test('the Vercel setup runs one worker, keeps secrets out of its image, and neve
   assert.deepEqual(v.daemons.worker.instances,{iad1:1});assert.equal(v.daemons.worker.entrypoint,'Dockerfile.worker');
   assert.ok(v.daemons.worker.terminationGracePeriodSeconds>=240,'long enough for a picture that is being made to finish');
   const image=read('Dockerfile.worker');
-  assert.doesNotMatch(image,/VENICE_API_KEY|DATABASE_URL=|BLOB_READ_WRITE_TOKEN=|RESEND|STRIPE/);assert.match(image,/ffmpeg/);assert.match(image,/USER node/);
+  assert.doesNotMatch(image,/VENICE_API_KEY|DATABASE_URL=|BLOB_READ_WRITE_TOKEN=|RESEND|POLAR/);assert.match(image,/ffmpeg/);assert.match(image,/USER node/);
   assert.match(read('.dockerignore'),/^\.env\.\*$/m);
   assert.equal(databaseUrl({}),undefined);assert.equal(databaseUrl({DATABASE_URL:'postgres://x'}),'postgres://x');
   // The standalone worker refuses to start without a server database; on this computer the site runs it instead.

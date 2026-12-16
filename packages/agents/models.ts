@@ -58,6 +58,14 @@ function limits(m:Model){
 const fold=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const firstSentence=(s='')=>{const one=s.split(/(?<=[.!?])\s/)[0]??'';return one.length>220?one.slice(0,217).trimEnd()+'…':one;};
 
+/**
+ * What one run is quoted at, in credits: Venice's listed price plus the 5% a quote sets aside, rounded up the same way the quote is.
+ * Pages use this so none of them shows less than the tool asks for. Nothing for a model Venice quotes run by run.
+ */
+export function quotedCredits(p:unknown){
+  const v=p as {credits?:number;credits_from?:number}|undefined,n=v?.credits??v?.credits_from;
+  return n===undefined?undefined:Math.ceil(Math.round(n*1050)/100)/10;
+}
 export type ModelEntry=Awaited<ReturnType<typeof findModels>>['models'][number];
 /** `all` is for Blew's own pages, which list the whole catalog. The tool input cannot set it. */
 export async function findModels(input:z.output<typeof findInput>&{all?:boolean}){

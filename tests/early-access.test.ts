@@ -280,7 +280,7 @@ test('the pages say what the list is, and the server files keep secrets out',()=
   assert.match(privacy,/Counting visits/);assert.match(privacy,/one email/);
   const ignore=read('.dockerignore').split('\n'),docker=read('Dockerfile');
   for(const line of ['.env','.env.*','.bluebloom','.git','AGENT-LAUNCH.md'])assert.ok(ignore.includes(line),line+' must stay out of the image');
-  assert.doesNotMatch(docker,/VENICE_API_KEY|RESEND_KEY|STRIPE/,'no key is named in the image');
+  assert.doesNotMatch(docker,/VENICE_API_KEY|RESEND_KEY|POLAR/,'no key is named in the image');
   assert.match(docker,/ffmpeg/);assert.match(docker,/BLUE_STUDIO_DATA_DIR=\/data/);assert.match(read('scripts/server-start.sh'),/setpriv --reuid=node/);
   const start=read('scripts/studio.mjs');
   assert.match(start,/BLUE_STUDIO_HOST\|\|'127\.0\.0\.1'/,'this computer only, unless a server says otherwise');
@@ -310,7 +310,7 @@ test('the Railway file asks for one copy, one disk at /data, no sleep, and holds
   assert.doesNotMatch(docker,/^\s*VOLUME\b/m,'Railway refuses a Dockerfile with a VOLUME line');
   assert.match(docker,/^ARG BLUE_STUDIO_SITE_URL=/m,'Railway hands the address to the build through this line');
   const file=read('.railway/railway.ts');
-  assert.doesNotMatch(file,/VENICE|RESEND|STRIPE|PAY_TO|@[a-z0-9-]+\.[a-z]{2,}|https?:\/\//i,'no key, email or address in the file');
+  assert.doesNotMatch(file,/VENICE|RESEND|POLAR|PAY_TO|@[a-z0-9-]+\.[a-z]{2,}|https?:\/\//i,'no key, email or address in the file');
   const up=read('.railwayignore').split('\n');
   for(const line of ['.env','.env.*','.bluebloom','AGENT-LAUNCH.md'])assert.ok(up.includes(line),line+' must not be sent to Railway');
   assert.ok(read('.gitignore').split('\n').includes('.env.*'));

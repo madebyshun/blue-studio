@@ -63,7 +63,7 @@ export function compose(p:Post,size:Size,letters?:Face):string{
   const one=(value:string,width:number,px:number)=>Math.min(px,width/measure(value));
   const rows=(f:Set,x:number,base:number,leading:number,o:Style)=>f.lines.map((l,i)=>text(l,x,base-(f.lines.length-1-i)*f.size*leading,f.size,o)).join('');
   const layer=(name:string,markup:string)=>`<g id="${size}-${name}">${markup}</g>`;
-  const left=p.align&&['quiet','mesh','horizon','contour','rays','giant'].includes(p.layout!)?p.align==='left':['giant','poster','cursor','blocks','ledger','prompt','window','tiles','flow','bars','stack','dots'].includes(p.layout!),ax=left?m:cx,anchor=left?'start' as const:'middle' as const;
+  const left=p.align&&['quiet','mesh','horizon','contour','rays','giant'].includes(p.layout!)?p.align==='left':['giant','poster','cursor','blocks','ledger','prompt','window','tiles','flow','bars','stack','dots'].includes(p.layout!),sides=p.layout==='halves'&&h<=w*1.1,ax=sides?w/4:left?m:cx,anchor=left?'start' as const:'middle' as const;
 
   // The quiet text at the foot of every layout. Returns where the main area may end.
   function foot(fg=c.fg,o:{points?:boolean;width?:number}={}){
@@ -197,6 +197,18 @@ export function compose(p:Post,size:Size,letters?:Face):string{
     // On a background of its own, the signal style stays flat. The others get light in two corners.
     const near=contrast(p.brand.color,c.bg)<1.12,flat=!!p.ground&&p.brand.style==='signal',soft=p.ground?mix(c.bg,near?WHITE:p.brand.color,near?.16:signal?.7:.42):signal?mix(c.bg,c.fg===WHITE?NIGHT:WHITE,.14):mix(c.bg,p.brand.color,night?.3:.14);
     return svg(c.bg,flat?'':blur('b',s*.14),`${flat?'':`<g ${use('b')}><ellipse cx="${n(w*.14)}" cy="${n(h*.9)}" rx="${n(w*.34)}" ry="${n(h*.28)}" fill="${soft}"/><ellipse cx="${n(w*.9)}" cy="${n(h*.1)}" rx="${n(w*.3)}" ry="${n(h*.26)}" fill="${soft}"/></g>`}${art}`,(own?'':head())+layer('headline',said)+f.out);
+  }
+  if(p.layout==='halves'){
+    // The frame in two, and each half holds one name. The brand keeps its color, the partner gets the background.
+    // Side by side, or one above the other in a tall frame.
+    const split=p.headline.split(/\s+[×xX+&|]\s+/),both=split.length===2&&split.includes(p.brand.name)?split:[p.brand.name,p.headline],own=both.indexOf(p.brand.name),back=p.ground??(signal?c.deep:c.bg),other=contrast(back,p.brand.color)<1.12?mix(back,inkOn(back),.16):back;
+    const fill=both.map((_,i)=>i===own?p.brand.color:other),ink=fill.map(x=>contrast(x,WHITE)>=3?WHITE:INK),bw=sides?w/2:w,f=foot(ink[sides?0:1],{width:bw-m*1.5}),y1=f.y-small*1.6,room=sides?y1-top:Math.min(h/2-top,y1-h/2);
+    if(room<small*3.4)return plain();
+    const sets=both.map(b=>snug(b,bw*(sides?.74:.8),Math.min(room*.8,h*.3),wide?78:story?120:sides?76:104,1.08,3)),even=sets.every(x=>x.lines.length===1)?Math.min(...sets.map(x=>x.size)):0,mid=h/2+small*2<y1?h/2:(top+y1)/2;
+    const at=(i:number)=>sides?{x:w/4+i*w/2,y:mid}:{x:cx,y:i?(h/2+Math.min(y1,h-(h/2-top)*.2))/2:(top+h/2)/2};
+    const names=both.map((b,i)=>{const {x,y}=at(i),set=sets[i],size1=even||set.size,tall=(set.lines.length-1)*size1*1.08,high=Math.min(size1*1.5,room*.7);
+      return i===own&&p.brand.mark&&letters?layer('brand',signature(p.brand.name,p.brand.mark,letters,{x,top:y-high/2,height:high,width:bw*.74,fill:ink[i],centered:true,id:'hf'+size})):layer(i===own?'brand':'headline',rows({...set,size:size1},x,y+tall/2+size1*.35,1.08,{fill:ink[i],...wordy,anchor:'middle'}));}).join('');
+    return svg(fill[0],'',`<path d="${sides?`M${n(w/2)} 0H${w}V${h}H${n(w/2)}Z`:`M0 ${n(h/2)}H${w}V${h}H0Z`}" fill="${fill[1]}"/>`,names+f.out);
   }
   if(p.layout==='mesh'){
     // A soft gradient over the whole frame with one line on it. The middle stays calm so the words read.

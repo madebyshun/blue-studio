@@ -2,6 +2,7 @@ import { CHAT_ACTION_INSTRUCTION, parseChatActions } from '../../packages/domain
 import {store,uid,now} from '../../packages/storage/db';
 import {mediaBytes as fileBytes,putMedia} from '../../packages/storage/media';
 import {budgetMicros,configured} from '../../packages/storage/config';
+import {Payments,methods} from '../../packages/platform/payments';
 import {recordUsage} from '../../packages/storage/usage';
 import {catalog,request,imageBody,estimate,videoOptions,ProviderError,cutoutModel} from '../../packages/venice/client';
 import type {Asset,Job,Direction,Shot} from '../../packages/domain/types';
@@ -189,7 +190,17 @@ export async function runWorker(o:{signal:AbortSignal;idleMs?:number;staleMs?:nu
   const idle=o.idleMs??100,stale=o.staleMs??0;
   await db.recoverInterrupted(stale);
   console.log('Blew worker ready. Budget ceiling: $'+(budgetMicros()/1e6).toFixed(2));
-  let lastPoll=0,lastRecover=Date.now();
+  let lastPoll=0,lastRecover=Date.now(),looking=false;
+  const pay=new Payments(db.db);
+  // Finds USDC payments whose page was closed. It runs on its own timer: a picture can take minutes, and neither should wait for the other.
+  function lookForPayments(){
+    const {usdc}=methods();
+    if(!usdc||looking)return;
+    looking=true;
+    void pay.sweep(usdc).then(n=>{if(n)console.log(`Blew worker: ${n} USDC payment${n===1?'':'s'} added.`);},e=>console.error('Blew worker, looking for payments: '+(e instanceof Error?e.message:'unknown error'))).finally(()=>{looking=false;});
+  }
+  const timer=setInterval(lookForPayments,30_000);
+  o.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
   while(!o.signal.aborted){
     try{
       if(Date.now()-lastPoll>2500){for(const pending of await db.processing())await poll(pending);lastPoll=Date.now();}

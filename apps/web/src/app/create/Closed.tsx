@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type {ReactNode} from 'react';
-import type {ModelEntry} from '../../../../../packages/agents/models';
+import {quotedCredits,type ModelEntry} from '../../../../../packages/agents/models';
 import Join,{Meanwhile} from '../../components/Join';
 import Reel from './Reel';
 import {Clip,Split} from './Shown';
@@ -8,8 +8,7 @@ import {Clip,Split} from './Shown';
 // Create while it is not open to everyone: AI creative tools run on Venice's models, each shown with a real result, and one field for an email.
 // Prices are read from the models switched on here and left out when Venice does not answer. No date and no head count: we have neither to give.
 const S='/brand/samples/';
-// What a run is quoted at: Venice's listed price plus the 5% the quote sets aside, so this page never shows less than the tool does.
-const credits=(m:ModelEntry)=>{const p=m.price as {credits?:number;credits_from?:number}|undefined,n=p?.credits??p?.credits_from;return n===undefined?undefined:Math.ceil(Math.round(n*1050)/100)/10;};
+const credits=(m:ModelEntry)=>quotedCredits(m.price);
 const say=(n:number)=>`${n} ${n===1?'credit':'credits'}`;
 const least=(models:ModelEntry[],task:string)=>{
   const all=models.filter(m=>m.task===task).map(credits).filter((n):n is number=>n!==undefined);
@@ -82,7 +81,7 @@ export default function Closed({models,cutout,listed,canSignIn}:{models:ModelEnt
         <li><b>Open the tools</b><span>Pick one, see its price, then run it. Your results stay in your account until you delete them.</span></li>
       </ol>
     </section>
-    <section className="wall-faq split"><h2>Questions about Create.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+    <section className="wall-faq split"><h2>Questions about Create.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='What does it cost?'&&<> <Link href="/pricing">See the prices</Link></>}</p></details>)}</div></section>
     <div className="fr-end"><h2>{listed?'While you wait.':'Get your place on the list.'}</h2>
       {!listed&&<><p>People are let in from the top, so joining today puts you ahead of everyone who joins later.</p><a className="ag-btn" href="#join">Join the list</a></>}
       <Meanwhile/></div>

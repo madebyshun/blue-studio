@@ -8,7 +8,7 @@ import {count} from './Count';
 import JoinList from './JoinList';
 
 const SIZE_NAMES:Record<Size,string>={landscape:'16:9',wide:'Wide',square:'Square',portrait:'4:5',story:'Story'};
-const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells',quiet:'One quiet line',mark:'Your name, large',icon:'App icon',prompt:'Input box',window:'Product window',code:'Command line',tiles:'Cards in a grid',flow:'Steps with arrows',bars:'Bar chart',lockup:'Two names on one line',mesh:'Soft gradient',horizon:'Planet edge',dots:'Field of dots',stack:'Pile of slabs'};
+const LAYOUT_NAMES:Record<Layout,string>={rays:'Light beams',glow:'Soft glow',contour:'Contour lines',neon:'Neon frame',giant:'Giant words',cursor:'Selection box',pair:'Two names',poster:'Poster with a burst',spot:'Small and lit',labels:'Label strips',blocks:'Color blocks',card:'White card',ledger:'Figure and ruled cells',quiet:'One quiet line',mark:'Your name, large',icon:'App icon',prompt:'Input box',window:'Product window',code:'Command line',tiles:'Cards in a grid',flow:'Steps with arrows',bars:'Bar chart',lockup:'Two names on one line',mesh:'Soft gradient',horizon:'Planet edge',dots:'Field of dots',stack:'Pile of slabs',halves:'Two halves'};
 // The background each style brings. Signal stands on the brand color.
 const ON:Partial<Record<Style,string>>={night:NIGHT,paper:PAPER,grid:WHITE};
 const uri=(svg:string)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);

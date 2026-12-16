@@ -12,6 +12,9 @@ export const metadata:Metadata={
 export default function Changelog(){
   return <InfoPage title="What’s new" intro="What changed, newest first. Blew is still being built, so things move every week.">
     <section>
+      <h2>December 16, 2026</h2>
+      <p><b>A page for prices.</b> <Link href="/pricing">Pricing</Link> says what is free, what one run of each model costs in credits and in money, and how many pictures, edits or clips a pack makes. The prices are read from the same list the tools use.</p>
+      <p><b>Paying in USDC comes first.</b> When buying opens, you pay from your own wallet on Base: press one button, agree in the wallet, and the credits are added about ten seconds later. Sending it by hand works too. Cards come later.</p>
       <h2>December 15, 2026</h2>
       <p><b>Make it yours matches the post beside it.</b> We put all 315 posts on the wall next to the version you can edit and corrected each one. It now opens on the background of the original, in its shape, with the words on the same side, and it keeps that background’s depth when you use your own color. You can also choose the background yourself, and save 16:9 and 4:5 besides wide, square and story.</p>
       <p><b>Letters that look the same everywhere.</b> The words in PNG files and previews are now drawn from letter shapes that come with Blew, instead of whatever fonts a computer has. SVG files stay editable, word by word. If a post uses writing Blew cannot draw in a PNG yet, your assistant is told.</p>

@@ -5,9 +5,9 @@ import ThemeToggle from './ThemeToggle';
 import {TOPICS,TOPIC_NAMES,topicPath} from '../../../../packages/agents/topics';
 import './agent.css';
 
-type Here='create'|'models'|'posts'|'kit'|'mcp'|'account';
-// The models and their prices are a section of the front page, so they have no link of their own here.
-const LINKS:[Here,string,string,boolean][]=[['create','Create','/create',false],['posts','Inspiration','/inspiration',true],['mcp','MCP','/mcp',false],['account','Account','/account',false]];
+type Here='create'|'models'|'posts'|'kit'|'mcp'|'pricing'|'account';
+// The models are a section of the front page, so they have no link of their own here.
+const LINKS:[Here,string,string,boolean][]=[['create','Create','/create',false],['posts','Inspiration','/inspiration',true],['mcp','MCP','/mcp',false],['pricing','Pricing','/pricing',false],['account','Account','/account',false]];
 /** skip: where the “Skip to content” link lands. By default just past this bar; a page with a long toolbar names its content. */
 export default function AgentNav({here,children,skip}:{here?:Here;children?:ReactNode;skip?:string}){
   return <><a className="skip" href={skip??'#content'}>Skip to content</a><header className="ag-nav">
@@ -21,7 +21,7 @@ export function AgentFoot({note}:{note?:string}){
   return <footer className="ag-foot">
     {note&&<p className="ag-foot-note">{note}</p>}
     <div className="ag-foot-cols">
-      <nav aria-label="Blew"><b>Blew</b><Link href="/">Overview</Link><Link href="/create">Create</Link><Link href="/inspiration">Inspiration</Link><Link href="/kit">Brand kit</Link><Link href="/mcp">MCP</Link><Link href="/account">Account</Link></nav>
+      <nav aria-label="Blew"><b>Blew</b><Link href="/">Overview</Link><Link href="/create">Create</Link><Link href="/inspiration">Inspiration</Link><Link href="/kit">Brand kit</Link><Link href="/mcp">MCP</Link><Link href="/pricing">Pricing</Link><Link href="/account">Account</Link></nav>
       <nav aria-label="Posts by topic"><b>Posts by topic</b>{TOPICS.map(t=><Link key={t} href={topicPath(t)} prefetch={false}>{TOPIC_NAMES[t]}</Link>)}</nav>
       <nav aria-label="For builders"><b>For builders</b><Link href="/docs">API</Link><a href="/SKILL.md">SKILL.md</a><a href="/llms.txt">llms.txt</a><Link href="/stats">Stats</Link><Link href="/changelog">What’s new</Link></nav>
       <nav aria-label="About"><b>About</b><Link href="/about-posts">About the posts</Link><Link href="/privacy">Privacy</Link></nav>

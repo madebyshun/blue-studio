@@ -7,6 +7,7 @@
 - `/mcp` — setup for Claude Code, Codex, Cursor, Claude and ChatGPT
 - `/post/<id>` — one real post on X, with notes on what to borrow. Pass the link to `find_references` as `post`.
 - `/kit` — a logo, profile picture and X cover drawn with your name
+- `/pricing` — what is free, what a run costs in credits, and the credit packs
 - `/account` — files, credits, connected apps and keys
 - `/cli/blew.mjs` — command line, one file
 - `/skills/launch-post/SKILL.md`, `/skills/brand-kit/SKILL.md`, `/skills/product-photo/SKILL.md`, `/skills/launch-video/SKILL.md` — working methods

@@ -1,55 +1,53 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {post} from '../../components/account-api';
+import {payCall} from './pay-call';
+import type {Ask} from './wallet';
+import Usdc from './Usdc';
 type File={id:string;type:string;label:string;created:string;link:string;png?:string};
-type Pay={card:boolean;usdc?:string;rate:number;packs:{id:string;usd:number;credits:number}[];purchases:{provider:string;usd:number;credits:number;at:number}[]};
-type Ask={intent:string;amount:string;address:string;network:string;credits:number;expires_at:string};
-type Props={operator?:boolean;pay:Pay;email:string;waiting?:boolean;credits:number;trial:number;files:File[];connections:{id:string;name:string;last:number;scopes:string[]}[];keys:{id:string;preview:string;name:string;created:number}[]};
+type Pay={first?:string;card:boolean;usdc?:string;rate:number;packs:{id:string;usd:number;credits:number}[];purchases:{provider:string;usd:number;credits:number;at:number}[]};
+type Props={back?:boolean;operator?:boolean;pay:Pay;email:string;waiting?:boolean;credits:number;trial:number;files:File[];connections:{id:string;name:string;last:number;scopes:string[]}[];keys:{id:string;preview:string;name:string;created:number}[]};
 const day=(v:string|number)=>new Date(v).toLocaleDateString('en',{day:'numeric',month:'short',timeZone:'UTC'});
-async function payCall<T=any>(action:string,body:object):Promise<T>{
-  const r=await fetch('/api/pay/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>null);
-  if(!r)throw new Error('No connection. Try again.');
-  const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data.error||'Something went wrong. Nothing was charged.');
-  return data;
-}
-/** Buy credits: pick a pack, then pay by card on Stripe or send an exact USDC amount on Base and have it checked. */
-function Credits({pay,waiting}:{pay:Pay;waiting?:boolean}){
-  const router=useRouter(),[pack,setPack]=useState(pay.packs[1]?.id??pay.packs[0]?.id),[busy,setBusy]=useState(''),[said,setSaid]=useState(''),[ask,setAsk]=useState<Ask>(),[tx,setTx]=useState('');
+/** Buy credits: pick a pack, then pay in USDC on Base from a wallet, or by card on Polar once that is switched on. */
+function Credits({pay,waiting,back}:{pay:Pay;waiting?:boolean;back?:boolean}){
+  const router=useRouter(),[pack,setPack]=useState(pay.first??pay.packs[1]?.id??pay.packs[0]?.id),[busy,setBusy]=useState(''),[said,setSaid]=useState(''),[ask,setAsk]=useState<Ask>();
   const chosen=pay.packs.find(p=>p.id===pack);
-  async function go(action:'card'|'usdc'|'usdc-check'){
+  // Back from Polar. The credits come from Polar's own signed message, which can arrive a little after the person does, so the page looks again for half a minute.
+  // It never says the credits are here because of the address it was opened with: only a purchase made in the last ten minutes says that.
+  const [looks,setLooks]=useState(0),[came]=useState(()=>Date.now());
+  const bought=back?pay.purchases.find(p=>p.provider==='polar'&&p.at>came-10*60_000):undefined;
+  useEffect(()=>{
+    if(!back||bought||looks>=10)return;
+    const t=setTimeout(()=>{setLooks(looks+1);router.refresh();},3000);
+    return ()=>clearTimeout(t);
+  },[back,bought,looks,router]);
+  async function go(action:'card'|'usdc'){
     if(busy)return;
     setBusy(action);setSaid('');
     try{
       if(action==='card'){location.assign((await payCall<{url:string}>('card',{pack})).url);return;}
-      if(action==='usdc'){setAsk(await payCall<Ask>('usdc',{pack}));setTx('');}
-      else{
-        const r=await payCall<{granted:boolean;credits:number}>('usdc-check',{intent:ask!.intent,tx});
-        setSaid(r.granted?r.credits+' credits added.':'This payment was already counted.');setAsk(undefined);router.refresh();
-      }
+      setAsk(await payCall<Ask>('usdc',{pack}));
     }catch(e){setSaid((e as Error).message);}
     setBusy('');
   }
   if(!pay.card&&!pay.usdc)return <section id="credits"><h2>Add credits</h2><p>Buying credits is not open yet. {waiting?'Your first credits come when we let you in.':'For now, use the credits you have.'}</p></section>;
-  return <section id="credits"><h2>Add credits</h2><p>1 USD buys {pay.rate} credits. Credits do not expire, and a request that fails gives its credits back.</p>
+  return <section id="credits"><h2>Add credits</h2><p>1 USD buys {pay.rate} credits. Credits do not expire, and a request that fails gives its credits back. <Link href="/pricing">See what they make</Link></p>
+    {back&&<p className="acc-back" role="status">{bought?<><b>{bought.credits.toLocaleString('en')} credits added.</b> Thank you. They are ready to use.</>:looks<10?<><b>Waiting for Polar to confirm the payment.</b> This takes a few seconds. You can stay on this page.</>:<><b>Polar has not confirmed a payment yet.</b> If you paid, your credits are added as soon as it does, also when this page is closed. Please don’t pay twice.</>}</p>}
     <div className="acc-packs" role="radiogroup" aria-label="How many credits">{pay.packs.map(p=><button key={p.id} role="radio" aria-checked={pack===p.id} onClick={()=>{setPack(p.id);setAsk(undefined);setSaid('');}}><b>{p.credits.toLocaleString('en')}</b><span>credits for {p.usd} USD</span></button>)}</div>
-    {ask?<div className="acc-usdc">
-        <p>Send exactly <b>{ask.amount} USDC</b> on <b>{ask.network}</b> to this address before {new Date(ask.expires_at).toLocaleTimeString('en',{hour:'2-digit',minute:'2-digit'})}. The amount has to match to the last digit, because that is how the payment is matched to you.</p>
-        <pre>{ask.address}</pre>
-        <label>Transaction hash<input value={tx} onChange={e=>setTx(e.target.value)} placeholder="0x…" spellCheck={false} autoComplete="off"/></label>
-        <p className="acc-sure"><button className="ag-btn" onClick={()=>go('usdc-check')} disabled={!!busy||tx.trim().length<66}>{busy==='usdc-check'?'Checking…':'Check my payment'}</button><button className="ag-btn plain" onClick={()=>setAsk(undefined)} disabled={!!busy}>Cancel</button></p>
-      </div>
+    {ask?<Usdc key={ask.intent} ask={ask} onCancel={()=>setAsk(undefined)} onPaid={n=>{setAsk(undefined);setSaid(n.toLocaleString('en')+' credits added. Thank you. They are ready to use.');router.refresh();}}/>
       :<p className="acc-sure">
-        {pay.card&&<button className="ag-btn" onClick={()=>go('card')} disabled={!!busy||!chosen}>{busy==='card'?'Opening Stripe…':'Pay '+(chosen?.usd??'')+' USD by card'}</button>}
-        {pay.usdc&&<button className={pay.card?'ag-btn plain':'ag-btn'} onClick={()=>go('usdc')} disabled={!!busy||!chosen}>{busy==='usdc'?'One moment…':'Pay with USDC on '+pay.usdc}</button>}
+        {pay.usdc&&<button className="ag-btn" onClick={()=>go('usdc')} disabled={!!busy||!chosen}>{busy==='usdc'?'One moment…':`Pay ${chosen?.usd??''} USDC on ${pay.usdc}`}</button>}
+        {pay.card&&<button className={pay.usdc?'ag-btn plain':'ag-btn'} onClick={()=>go('card')} disabled={!!busy||!chosen}>{busy==='card'?'Opening Polar…':'Pay '+(chosen?.usd??'')+' USD by card'}</button>}
       </p>}
+    {pay.usdc&&!ask&&<p className="acc-tax">You pay from your own wallet. You need the USDC, and a little ETH on {pay.usdc} for the network fee.</p>}
+    {pay.card&&!ask&&<p className="acc-tax">{pay.usdc?'By card: ':''}Polar takes the card and is the name on your receipt. Where sales tax or VAT applies, it is added there before you pay.</p>}
     <p className="acc-said" role="status">{said}</p>
-    {pay.purchases.length>0&&<ul className="acc-rows">{pay.purchases.map((p,i)=><li key={i}><b>{p.credits.toLocaleString('en')} credits</b><span>{p.usd} USD {p.provider==='stripe'?'by card':'in USDC'} on {day(p.at)}</span></li>)}</ul>}
+    {pay.purchases.length>0&&<ul className="acc-rows">{pay.purchases.map((p,i)=><li key={i}><b>{p.credits.toLocaleString('en')} credits</b><span>{Math.abs(p.usd)} USD {p.provider==='polar-refund'?'refunded':p.provider==='polar'?'by card':'in USDC'} on {day(p.at)}</span></li>)}</ul>}
   </section>;
 }
-export default function Account({operator,pay,email,waiting,credits,trial,files,connections,keys}:Props){
+export default function Account({back,operator,pay,email,waiting,credits,trial,files,connections,keys}:Props){
   const router=useRouter(),[error,setError]=useState(''),[fresh,setFresh]=useState(''),[name,setName]=useState(''),[sure,setSure]=useState(false);
   // doomed: the file whose Delete was pressed once. Deleting is for good, so it takes a second press.
   const [doomed,setDoomed]=useState<string>(),[all,setAll]=useState(false),FEW=8;
@@ -59,12 +57,12 @@ export default function Account({operator,pay,email,waiting,credits,trial,files,
     catch(e){setError((e as Error).message);}
   }
   return <div className="mc acc">
-    <header><h1>{waiting&&!credits?'You’re on the list':`${credits} ${credits===1?'credit':'credits'} left`}</h1><p>Signed in as {email}. <button onClick={()=>act('sign-out')}>Sign out</button></p>
+    <header><h1>{waiting&&!credits?'You’re on the list':`${credits.toLocaleString('en')} ${credits===1?'credit':'credits'} left`}</h1><p>Signed in as {email}. <button onClick={()=>act('sign-out')}>Sign out</button></p>
       {operator&&<p>You run this server. <Link href="/people">Let people in</Link> or see the <Link href="/stats">stats</Link>.</p>}
-      {waiting?<p>Blew is opening in small groups, in the order people joined. We’ll email you once, when your credits for pictures and clips are ready. Until then <Link href="/inspiration">posts</Link>, logos and <Link href="/kit">brand kits</Link> are free to make and save.</p>
+      {waiting&&!credits?<p>Blew is opening in small groups, in the order people joined. We’ll email you once, when your credits for pictures and clips are ready. Until then <Link href="/inspiration">posts</Link>, logos and <Link href="/kit">brand kits</Link> are free to make and save.</p>
         :<p>{trial?`You started with ${trial}. `:''}One credit covers one US cent of Venice’s price for a picture or a clip. Posts and references are free.</p>}</header>
     <p className="gal-error" role="alert">{error}</p>
-    <Credits pay={pay} waiting={waiting&&!credits}/>
+    <Credits pay={pay} waiting={waiting&&!credits} back={back}/>
     <section><h2>Files</h2>
       {files.length?<><ul className="acc-files">{(all?files:files.slice(0,FEW)).map(f=><li key={f.id}>
         <a href={f.png??f.link} target="_blank" rel="noreferrer">{f.type==='video'?<video src={f.link} muted playsInline preload="metadata"/>:<img src={(f.png??f.link)+'&thumb'} alt="" loading="lazy"/>}</a>

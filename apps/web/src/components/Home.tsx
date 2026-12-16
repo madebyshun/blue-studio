@@ -54,7 +54,7 @@ export default async function Home(){
         <span className={m.runs_here?'on':undefined}>{m.runs_here?'Runs here':'In the catalog'}</span>
         <b>{m.name}</b><small>{cost(m.price)} · {m.privacy}</small>
       </li>)}</ul>)}/>
-      <p className="mk-more">Prices are Venice’s, shown in credits. One credit covers one US cent. Your assistant can search all {count(catalog!)} with <code>find_models</code>.</p>
+      <p className="mk-more">Prices are Venice’s, shown in credits. One credit covers one US cent. Your assistant can search all {count(catalog!)} with <code>find_models</code>. <Link href="/pricing">See the pricing</Link></p>
     </section>}
     <section className="mk-split">
       <div>
@@ -126,7 +126,7 @@ export default async function Home(){
         <li><b>Remake</b><span>Get the post back in the same structure with your words, then make the picture for it if you want one.</span></li>
       </ol>
     </section>
-    <section className="wall-faq split"><h2>Frequently asked questions.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='Whose are the posts?'&&<> <Link href="/about-posts">About the posts</Link></>}{q==='When can I use Create?'&&<> <Link href="/create">Join the list</Link></>}</p></details>)}</div></section>
+    <section className="wall-faq split"><h2>Frequently asked questions.</h2><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}{q==='Whose are the posts?'&&<> <Link href="/about-posts">About the posts</Link></>}{q==='What costs credits?'&&<> <Link href="/pricing">See the pricing</Link></>}{q==='When can I use Create?'&&<> <Link href="/create">Join the list</Link></>}</p></details>)}</div></section>
     <div className="fr-end"><h2>Make posts like the teams you follow.</h2><p>Start from {PICTURED.length} real posts. Browsing and remaking are free.</p><p className="mk-go"><Link className="ag-btn" href="/inspiration">See the posts</Link><Link className="ag-btn line" href="/mcp">Connect your assistant</Link></p></div>
     <AgentFoot note="Posts belong to their authors and load from X. Models are served by Venice and made by different companies. Venice does not endorse Blew."/>
   </main>;
